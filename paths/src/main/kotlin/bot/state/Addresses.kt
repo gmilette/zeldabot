@@ -390,7 +390,10 @@ object Addresses {
    // useful for predicting item drops
    // https://www.zeldaspeedruns.com/loz/generalknowledge/item-drops-chart
    const val enemiesKilledCount = 0x052A
-   const val enemiesKilledWithoutTakingDamage = 0x0627
+   // after 10 without damage, get a bomb if killed with bomb, or 5 rupee otherwise
+   const val enemiesKilledWithoutTakingDamage = 0x050A
+   // after 16, it is a fairy drop
+   const val enemiesKilledWithoutTakingDamageUntilFairy = 0x0627
 
    const val fluteTimer = 0x003C
    const val usedFlute  = 0x051B
