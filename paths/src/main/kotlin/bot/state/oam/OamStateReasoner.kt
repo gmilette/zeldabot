@@ -76,7 +76,7 @@ class OamStateReasoner(
         val memoryIndex = memory.index
 
         val blockable = calcBlockable(tile, type)
-        val state = toState(damaged, isOverworld, isGannon)
+        val state = toState(damaged, isOverworld, isGannon, type)
 
         // boulder has a different movement direction, down 4 block type
         if (state == EnemyState.Projectile) {
@@ -150,7 +150,7 @@ class OamStateReasoner(
         return mutable
     }
 
-    private fun SpriteData.toState(damaged: Boolean = false, isOverworld: Boolean = false, isGannon: Boolean = false): EnemyState {
+    private fun SpriteData.toState(damaged: Boolean = false, isOverworld: Boolean = false, isGannon: Boolean = false, type: Int = 0): EnemyState {
         val isSword = this.tile in Monsters.darknut.tile
         val facingLink = false
 
@@ -160,6 +160,7 @@ class OamStateReasoner(
             isOverworld && isLoot -> EnemyState.Loot
             isGannon && this.tile in EnemyGroup.triforceTiles -> EnemyState.Loot
             !isOverworld && isLoot -> EnemyState.Loot
+            !isOverworld && EnemyObjectTypes.isEnemy(type) -> EnemyState.Alive
             isOverworld && isProjectile -> EnemyState.Projectile
             !isOverworld && isProjectileLevel -> EnemyState.Projectile
             // treat as projectile for now

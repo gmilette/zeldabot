@@ -28,6 +28,7 @@ object ZeldaPlan {
     fun makeMasterPlan(hyrule: Hyrule, mapData: MapCells, levelData: LevelMapCellsLookup): MasterPlan {
         val router = OverworldRouter(hyrule)
         val factory = PlanInputs(mapData, levelData, router)
+//        return SpeedRunPlan.blueRingRouteEasy(factory)
         return safety(factory)
     }
 
@@ -163,7 +164,7 @@ object ZeldaPlan {
         }
     }
 
-    private fun PlanBuilder.woodenSwordPhase() {
+    internal fun PlanBuilder.woodenSwordPhase() {
         add {
             startAt(InLocations.Overworld.start)
             phase("Opening sequence")

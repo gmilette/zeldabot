@@ -48,26 +48,7 @@ object Level2Plan {
             loot // key 2
             seg("Get to Dodongo", ZeldaItem.Triforce)
             up
-            // skip getting key from squishy guy
-//            .kill
-//            .goTo(Loc.keyMid)
-            upNoBlock // the squishy guy appears like a projectile so do not block
-            kill
-            seg("bomb room")
-            up
-            kill // blocked before going
-            goTo(Loc.bombItemRight)
-            up
-            seg(Phases.Segment.lev2Boss)
-            switchToBomb
-            killLevel2Rhino
-            seg("get the triforce")
-            wait(200) // there might be a bomb appearing that I want
-            goTo(Loc.heartMid)
-            loot // in case there is a bomb
-            leftonlym
-            goIn(GamePad.MoveLeft, 20)
-            getTri
+            bombBossTriforce()
         }
 
     val levelPlan2Boomerang: PlanBuilder.() -> Unit
@@ -129,4 +110,49 @@ object Level2Plan {
             goInConsume(GamePad.MoveDown, MapConstants.threeGrid)
             startAt(60)
         }
+
+    val level2Any: PlanBuilder.() -> Unit
+        get() = {
+            phase(Phases.lev(2))
+            lev(2)
+            startAt(LevelStartMapLoc.lev(2))
+            seg("gather 3 keys", ZeldaItem.Key)
+            right
+            kill
+            goTo(Loc.keyMid)
+            loot
+            up
+            up
+            upm
+            seg("gather key 3", ZeldaItem.Key)
+            kill
+            loot // key 2
+            seg("Get to Dodongo", ZeldaItem.Triforce)
+            up
+            bombBossTriforce()
+        }
+
+    private fun PlanBuilder.bombBossTriforce() {
+        this.add {
+            seg("bomb room")
+            kill // moldorm
+            loot
+            up
+            kill
+            up
+            kill // blocked before going
+            goTo(Loc.bombItemRight)
+            up
+            seg(Phases.Segment.lev2Boss)
+            switchToBomb
+            killLevel2Rhino
+            seg("get the triforce")
+            wait(200) // there might be a bomb appearing that I want
+            goTo(Loc.heartMid)
+            loot // in case there is a bomb
+            leftonlym
+            goIn(GamePad.MoveLeft, 20)
+            getTri
+        }
+    }
 }

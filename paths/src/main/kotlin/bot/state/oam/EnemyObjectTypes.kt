@@ -6,6 +6,9 @@ object EnemyObjectTypes {
 
     val unblockableFireball = 0x56
     val regularFireball = 0x55
-    val projectileObjectTypeUnblockable = setOf(unblockableFireball)
+    val moldorm = 0x41 // looks like fireball but isn't
+    val projectileObjectTypeUnblockable = setOf(unblockableFireball, moldorm)
     val fireball = setOf(regularFireball, unblockableFireball)
+
+    fun isEnemy(type: Int): Boolean = type == moldorm
 }
