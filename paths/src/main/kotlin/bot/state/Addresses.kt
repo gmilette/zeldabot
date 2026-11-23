@@ -473,6 +473,7 @@ object Addresses {
 
       // RNG state — 12 consecutive bytes at 0x0018-0x0023
       const val rngBase = 0x0018
+      const val moneyGameAmounts = 0x0448
 
       // Inventory items missing from Addresses.kt
       const val hasCompass  = 0x0667 // Compass for the current dungeon
