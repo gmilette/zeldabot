@@ -43,6 +43,8 @@ object Addresses {
    const val stunnedByLikeLike = 0x0512
    const val objInputDir = 0x03F8
    const val objQSpeedFrac = 0x03BC
+   const val shootTimer = 0x0451 // also is used differently for fireball, only applicable to some enemies same for wants
+   const val wantsToShoot = 0x0412
    // alternates between -128 and 0
    // objPosFrac
    // 0 is for link
@@ -416,6 +418,8 @@ object Addresses {
          0x0043, 0x0044, 0x0045, 0x0046, 0x0047, 0x0048,
          0x0049 // extra
       )
+      // counts down so that stun timers only decrease once per 10 frames
+      val stunCycle = 0x0026
 
       // Object type ID — identifies what kind of enemy/object is in each slot
       // Note: slot 0 (0x034F) overlaps with the room kill counter

@@ -84,6 +84,7 @@ class RouteExecution(val params: Param = Param()) {
             param,
             boomerangCt,
              theAttack.isAttacking(state),
+            stunCycle = state.frameState.stunCycle.stunCycle
         )
 
         d { " Route Action -> Type is $action attacking=${theAttack.isAttacking(state)}" }

@@ -9,7 +9,7 @@ import util.d
 object AttackActionDecider {
     // how close to get to enemies before engaging the dodge
     private const val dodgeBuffer = 3
-    var DEBUG = true
+    var DEBUG = false
 
     private val longExtra = MapConstants.swordGridPlusOne
     // if link is half way into a grid, can he swing and hit the target
@@ -236,21 +236,37 @@ object AttackActionDecider {
     fun inRangeOf(
         from: Direction,
         link: FramePoint,
-        enemies: List<FramePoint>,
+        enemies: List<Agent>,
         useB: Boolean,
-        faceEnemy: Boolean = true
+        stunCycle: StunCycle = StunCycleDetector.UNKNOWN,
+        faceEnemy: Boolean = true,
+        fromPlan: Boolean = false
     ): GamePad {
         d(DEBUG) { " ** in range of start ** link: $link enemy: ${enemies.toTypedArray()}"}
         val swords = swordRectangles(link)
         val smallTarget = useB // for bombing
 
+        MovementPrediction.DEBUG = fromPlan && DEBUG
+        if (DEBUG && fromPlan) {
+            for (agent in enemies.sortedBy { it.point.distTo(link) }) {
+                val move = MovementPrediction.whileSwinging(agent, stunCycle)
+                d { " move prediction ${agent.type} ${agent.point} ${agent.state} stun ${stunCycle.stunCycle} move --> $move" }
+            }
+        }
+        MovementPrediction.DEBUG = false
+
         val enemiesClose = enemies
-            .filter { link.distTo(it) < MapConstants.sixGrid }
-            .sortedBy { it.distTo(link) }
-            .map { it.direction?.pointModifier(DISTANCE_MOVED_WHILE_SWINGING)(it) ?: it} // move the enemies by approximately 2 in their current direction
+            .filter { link.distTo(it.point) < MapConstants.sixGrid }
+            .sortedBy { it.point.distTo(link) }
+            .map {
+                // stun cycle must be progressed
+                val distanceMovedWhileSwinging = MovementPrediction.whileSwinging(it, stunCycle)
+                //DISTANCE_MOVED_WHILE_SWINGING
+                it.point.direction?.pointModifier(distanceMovedWhileSwinging)(it.point) ?: it.point
+            } // move the enemies by approximately 2 in their current direction
             .map { if (smallTarget) it.toCenteredRect() else it.toRect16() }
 
-        logDebugInfo(enemiesClose, swords, enemies, link, from, smallTarget)
+        logDebugInfo(enemiesClose, swords, enemies.points, link, from, smallTarget)
 
         val linkRect = link.toRectPlus(-2)
 

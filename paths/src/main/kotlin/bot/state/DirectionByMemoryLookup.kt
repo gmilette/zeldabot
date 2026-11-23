@@ -20,7 +20,10 @@ class DirectionByMemoryLookup(
         val stunned: Int = 0,
         val hp: Int = 0,
         val type: Int = 0,
-        val subPixel: Int = 0 // every time it passes 255, the enemy moves 1 pixel
+        val subPixel: Int = 0, // every time it passes 255, the enemy moves 1 pixel
+        val qSpeed: Int = 0,
+        val shootTimer: Int = 0,
+        val wantsToShoot: Int = 0
     )
 
     private val enemyPoints: Map<String, PointAndDamage>
@@ -60,7 +63,11 @@ class DirectionByMemoryLookup(
             val typeVal = types[i]
             val stunned = stunned[i]
             val subPixel = api.readCPU(Addresses.subPixel + 1 + i)
-            val all = PointAndDamage(i, pt, moveDirection, damage, stunned, hpVal, typeVal, subPixel)
+            val qSpeed = api.readCPU(Addresses.objQSpeedFrac + 1 + i)
+            val all = PointAndDamage(i, pt, moveDirection, damage, stunned, hpVal, typeVal, subPixel, qSpeed,
+                shootTimer = api.readCPU(Addresses.shootTimer + 1 + i),
+                wantsToShoot = api.readCPU(Addresses.wantsToShoot + 1 + i)
+            )
             info.add(all)
             d(DEBUG) { "readEnemyPointDir info: $i: $pt $all" }
         }

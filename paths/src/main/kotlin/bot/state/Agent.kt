@@ -30,7 +30,12 @@ data class Agent(
     val hp: Int = 0, // current hp
     val maxHp: Int = 0,
     val type: Int = 0,
-    val typeByte: String = type.toString(16)
+    val typeByte: String = type.toString(16),
+    val subpixel: Int = 0,
+    val speed: Int = 0,
+    val shootTimer: Int = 0,
+    val wantsToShoot: Int = 0,
+    val slot: Int = 0, // which enemy it was
 ) {
     val tileAttrib = TileAttribute(tile, attribute)
 

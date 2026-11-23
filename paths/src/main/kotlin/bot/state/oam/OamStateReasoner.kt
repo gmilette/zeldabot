@@ -97,7 +97,12 @@ class OamStateReasoner(
             color = color,
             hp = hp,
             maxHp = maxHp,
-            type = type
+            type = type,
+            subpixel = memory.subPixel,
+            speed = memory.qSpeed,
+            shootTimer = memory.shootTimer,
+            wantsToShoot = memory.wantsToShoot,
+            slot = memory.index
         )
     }
 

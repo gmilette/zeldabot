@@ -47,10 +47,10 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
         }
         val canAttack = preparation.canAttack && safeToAttack
         val shouldLongBoomerang by lazy { preparation.canLongAttack && param.allowRangedAttack && boomerangCt <= 0 && AttackLongActionDecider.shouldBoomerang(state, preparation.boomerangable, link, linkDir) }
-        val attackablePoints by lazy { preparation.attackable(linkDir).points }
-        val shouldLongAttack by lazy { canAttack && param.allowRangedAttack && AttackLongActionDecider.shouldShootSword(state, attackablePoints, link, linkDir) }
+        val attackableAgents by lazy { preparation.attackable(linkDir) }
+        val shouldLongAttack by lazy { canAttack && param.allowRangedAttack && AttackLongActionDecider.shouldShootSword(state, attackableAgents.points, link, linkDir) }
         val inRangeOf by lazy {
-            AttackActionDecider.inRangeOf(linkDir, link, attackablePoints, param.useB, faceEnemy = faceEnemy)
+            AttackActionDecider.inRangeOf(linkDir, link, enemies = attackableAgents, param.useB, faceEnemy = faceEnemy)
         }
         val shouldShortAttack by lazy { canAttack && inRangeOf.isAttack }
         val shouldFace by lazy { canAttack && inRangeOf.isDirection }
@@ -87,6 +87,7 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
         boomerangCt: Int,
         isAttacking: Boolean,
         isStuckInLikeLike: Boolean = state.frameState.likelike.holding,
+        stunCycle: StunCycle = StunCycleDetector.UNKNOWN,
         linkDir: Direction = state.frameState.link.dir,
         link: FramePoint = state.link
     ): PointMoveAction {
@@ -95,7 +96,7 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
 //            return PointMoveAction.ForceAction.RandomAction(NavUtil.randomDir(state.link))
 //        }
 
-        val attackablePoints by lazy { preparation.attackable(linkDir).points }
+        val attackableAgents by lazy { preparation.attackable(linkDir) }
         val blockReflex: GamePad? = if (param.allowBlock && preparation.params.whatToAvoid != WhatToAvoid.JustEnemies) {
             AttackActionBlockDecider.blockReflex(state)
         } else {
@@ -107,8 +108,8 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
         val isSafe = state.currentMapCell.zstar.neighborFinder
         val canAttack = preparation.canAttack && safeToAttack
         val shouldLongBoomerang by lazy { preparation.canLongAttack && param.allowRangedAttack && boomerangCt <= 0 && AttackLongActionDecider.shouldBoomerang(state, preparation.boomerangable, link, linkDir) }
-        val shouldLongAttack by lazy { canAttack && param.allowRangedAttack && AttackLongActionDecider.shouldShootSword(state, attackablePoints, link, linkDir) }
-        val inRangeOf by lazy { AttackActionDecider.inRangeOf(linkDir, link, attackablePoints, param.useB, faceEnemy = true) }
+        val shouldLongAttack by lazy { canAttack && param.allowRangedAttack && AttackLongActionDecider.shouldShootSword(state, attackableAgents.points, link, linkDir) }
+        val inRangeOf by lazy { AttackActionDecider.inRangeOf(linkDir, link, attackableAgents, param.useB, faceEnemy = true, stunCycle = stunCycle, fromPlan = true) }
         val shouldShortAttack by lazy { canAttack && inRangeOf.isAttack }
         val shouldFace by lazy { canAttack && inRangeOf.isDirection }
 

@@ -25,6 +25,7 @@ data class FrameState(
     val likelike by lazy { LikeLikeLogic(api) }
     val projectileStatus = LinkProjectileStatus(api)
     val enemiesLeftCalculator: EnemiesLeftCalculator by lazy { EnemiesLeftCalculator(api) }
+    val stunCycle: StunCycleDetector by lazy { StunCycleDetector(api, this) }
 
     private val linkDoingAnAttack: Boolean by lazy { LinkSwingingDetection.attacking(api) }
 
