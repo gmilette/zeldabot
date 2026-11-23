@@ -10,6 +10,14 @@ import bot.state.oam.swordDir
 val List<Agent>.points: List<FramePoint>
     get() = this.map { it.point }
 
+val List<Agent>.pointsWithAgent: List<FramePoint>
+    get() = this.map {
+        val pt = it.point
+        pt.agent = it
+        pt
+    }
+
+
 val emptyAgent = Agent(0, FramePoint(0, 0), Direction.Down, EnemyState.Unknown, 0)
 
 data class Agent(

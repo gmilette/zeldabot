@@ -1,5 +1,6 @@
 package bot.state
 
+import bot.state.MovementPrediction.SwingMotionTable.PrecomputedSwingMotions
 import bot.state.oam.EnemyObjectTypes
 import util.d
 
@@ -14,6 +15,12 @@ object MovementPrediction {
      */
     fun whileSwinging(agent: Agent, cycle: StunCycle): Int {
         return agent.predictPixels(cycle, FRAMES_BEFORE_HIT_WINDOW)
+    }
+
+    fun movement(agent: Agent?, frames: Int, cycle: StunCycle = StunCycleDetector.UNKNOWN): Int {
+        val agent = agent ?: return frames
+        val movement = PrecomputedSwingMotions.byType[agent.type] ?: return frames
+        return (movement.pxPerFrame * frames.toDouble()).toInt()
     }
 
     private val stunImmuneTypes = EnemyObjectTypes.stunImmune

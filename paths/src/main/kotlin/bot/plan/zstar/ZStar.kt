@@ -1,15 +1,9 @@
 package bot.plan.zstar
 
-import bot.plan.action.AttackActionDecider
-import bot.plan.action.AttackLongActionDecider
-import bot.plan.action.NavUtil
-import bot.plan.action.RouteTo
-import bot.plan.action.isInGrid
+import bot.plan.action.*
 import bot.plan.zstar.route.BreadthFirstSearch
 import bot.state.*
 import bot.state.map.Direction
-import bot.state.map.MapConstants
-import bot.state.map.pointModifier
 import util.JsonFile
 import util.Map2d
 import util.d
@@ -19,12 +13,12 @@ import java.util.*
  * a star implementations modified for zelda routing
  */
 class ZStar(
-    private var passable: Map2d<Boolean>,
-    private val halfPassable: Boolean = true,
+    passable: Map2d<Boolean>,
+    halfPassable: Boolean = true,
     isLevel: Boolean = false
 ) {
     fun passable(): Map2d<Boolean> {
-        return passable
+        return neighborFinder.passable
     }
     private val allPassable = passable.copy().mapXy { i, i2 -> true }
     companion object {
@@ -42,18 +36,20 @@ class ZStar(
         val DO_CORNERS = true
         val DO_MAKE_CORNERS = false
 
-        val nearEnemyCost = 10000
-        val onEnemyCost = 100000
+        const val nearEnemyCost = 10000
+        const val onEnemyCost = 100000
         // this would make it safe
 //        val HIGH_COST = nearEnemyCost - 1000 // less than near enemy so app can tell
         // a little worse than just plain near enemy
-        val HIGH_COST = nearEnemyCost + 1000
+        const val HIGH_COST = nearEnemyCost + 1000
 
         /**
          * shouldn't need to have any extra off highway cost since link doesn't route there anyway, but still keep it
          * as slightly higher
          */
-        val OFF_HIGHWAY_COST = 10
+//        const val OFF_HIGHWAY_COST = 10
+        // link should never move off highway
+        const val OFF_HIGHWAY_COST = onEnemyCost - 1000
 //        val HIGH_COST = onEnemyCost - 1000// this makes link avoid the swords even more, but also attack less
     }
 
@@ -84,7 +80,8 @@ class ZStar(
     // if the created route doesn't actually go to the target, just return an empty one
     // could return a RouteResult with boolean "found target"
 
-    val customizer = GridCustomizer()
+    val customizer = GridCustomizer(initialMap)
+    val passableCustomizer = PassableGridCustomizer(initialPassable, neighborFinder)
 
     data class ZRouteParam(
         val start: FramePoint,
@@ -119,28 +116,17 @@ class ZStar(
             // keeps overwriting it
             file.write(param)
         }
-        customizer.customize(param)
+        customize(param)
         return breadthSearch(param, param.start, targets = param.targets,
             pointBeforeStart = param.pointBeforeStart)
     }
 
-    /**
-     * find the path that gets closest to the goal
-     */
-    private fun greedySearch() {
-
-    }
-
-    // for each step in the breadth first search, move the enemies closer to link
-    // regardless if the enemy is moving in the direction as link, just assume it's going
-    // to do the worst thing
-    // if I know the direction the enemy is facing, then be smart.
-    // some enemies only travel on the highways
-    /**
-     * @param time how long to progress enemy
-     */
-    private fun progressEnemies(speed: Int = 1, time: Int) {
-        // for now, only progress projectiles, how fast do they go? let's say 1 pixel per frame?
+    fun customize(param: ZRouteParam) {
+        d { "Plan: iter = enemies ${param.enemies.size}" }
+        val passable = passableCustomizer.customizePassable(param)
+        costsF = customizer.customize(param)
+        neighborFinder.costF = costsF
+        neighborFinder.passable = passable
     }
 
     private fun breadthSearch(
@@ -212,24 +198,12 @@ class ZStar(
         return path
     }
 
-    private fun targetAnalysis() {
-        // determine
-    }
-
-    fun setNeighborFinder(
-        param: ZRouteParam
-    ) {
-        customizer.customize(param)
-        neighborFinder.costF = costsF
-        neighborFinder.passable = passable
-    }
-
     fun routeWithBfs(
         param: ZRouteParam,
         isGoal: (FramePoint, Boolean) -> Boolean
     ): List<FramePoint> {
-        // what kind of route? Safety? Route to shoot? Route to stab?
-        setNeighborFinder(param)
+        customize(param)
+
         val search = BreadthFirstSearch(isGoal, neighborFinder)
         if (search.isTheGoal(param.start)) {
             return emptyList()
@@ -247,11 +221,11 @@ class ZStar(
         // used for debugging
         val distanceToGoal = mutableMapOf<FramePoint, Int>()
 
-        setNeighborFinder(param)
+        customize(param)
 
         val maxIter = MAX_ITER
         val targets = if (false && param.rParam.mapNearest) {
-            param.targets.flatMap { NearestSafestPoint.nearestSafePoints(it, costsF, passable) }
+            param.targets.flatMap { NearestSafestPoint.nearestSafePoints(it, costsF, passable()) }
         } else {
             param.targets
         }
@@ -535,7 +509,7 @@ class ZStar(
     private fun writePassableFile(forcePassable: List<FramePoint>) {
         if (forcePassable.isNotEmpty()) {
             d { " force passable " }
-            passable.write("forcePassable.csv") { v, x, y ->
+            passable().write("forcePassable.csv") { v, x, y ->
                 when {
                     v -> "."
                     forcePassable[0].isInGrid(FramePoint(x, y)) -> "L"
@@ -546,141 +520,11 @@ class ZStar(
     }
 
     private fun writePassable(start: FramePoint) {
-        passable.write("passable.csv") { v, x, y ->
+        passable().write("passable.csv") { v, x, y ->
             when {
                 x == start.x && y == start.y -> "L"
                 v -> "."
                 else -> "X"
-            }
-        }
-    }
-
-    inner class GridCustomizer {
-        fun customize(param: ZRouteParam) {
-            d { "Plan: iter = enemies ${param.enemies.size}" }
-            resetPassable(param.start)
-            setAllEnemyCosts(param)
-            setForcePassable(param.rParam.forcePassable)
-        }
-
-        fun reset() {
-            costsF = initialMap.copy()
-        }
-
-        private fun resetPassable(start: FramePoint) {
-            // and no neighbors
-            d { " reset passable " }
-            val initialNeighbors = neighborFinder.neighbors(start, Direction.None)
-            passable = if (initialNeighbors.isNotEmpty() && neighborFinder.passableAndWithin(start)) {
-                initialPassable.copy()
-            } else {
-                d { " !!! ALL PASSABLE !!! ESCAPE!"}
-                // make current block passable
-                initialPassable.copy().also {
-                    it.modifyTo(start, 16, true)
-                }
-            }
-            neighborFinder.passable = passable
-        }
-
-
-        fun setEnemy(from: FramePoint, point: FramePoint, size: Int = 16) {
-            // make cost relative to the distance??? so it's not all the same badness
-            costsF.modify(
-                from,
-                FramePoint(point.x - MapConstants.oneGrid, point.y - MapConstants.oneGrid),
-                size
-            ) { dist, current ->
-                current + (100 * (MapConstants.twoGrid - dist)) // the closer the higher
-            }
-
-            // the actual enemy should have very very high cost
-            costsF.modify(from, point, MapConstants.oneGrid) { dist, current ->
-                current + onEnemyCost
-            }
-        }
-
-        private fun setNearEnemy(from: FramePoint, point: FramePoint) {
-            costsF.modify(from, point, MapConstants.oneGrid) { dist, current ->
-                current + nearEnemyCost
-            }
-        }
-
-        fun setEnemyBig(from: FramePoint, point: FramePoint) {
-            d { " enemy cost modify from ${point.upHalfLeftOneGrid}" }
-            // try it
-            costsF.modify(
-                from,
-                point.upLeftHalfOneGrid,
-                sizeWide = MapConstants.twoGrid,
-                sizeTall = MapConstants.oneGridPoint5
-            ) { _, current ->
-                current + nearEnemyCost
-            }
-
-            // actual enemy higher cost then around the enemy
-            costsF.modify(from, point, MapConstants.oneGrid) { _, current ->
-                current + nearEnemyCost //onEnemyCost
-            }
-        }
-
-        fun setEnemyCosts(from: FramePoint, enemies: List<FramePoint> = emptyList()) {
-            reset()
-            for (enemy in enemies) {
-                d { " set enemy cost for $enemy" }
-                setEnemyBig(from, enemy)
-            }
-        }
-
-        private fun setAllEnemyCosts(param: ZRouteParam, progress: Int = 0) {
-            setEnemyCostsByIntersect(param.enemies, param.projectiles, progress)
-            setForceHighCost(param.rParam.forceHighCost)
-        }
-
-        private fun setEnemyCostsByIntersect(enemies: List<FramePoint> = emptyList(),
-                                             projectiles: List<FramePoint>,
-                                             progress: Int = 0) {
-            reset()
-            // it takes about 4 to turn around
-            val turnAroundTolerance = 0 // eh, maybe helps a little but no
-            val enemyRect = if (progress == 0) {
-                enemies.map { it.toRectPlus(turnAroundTolerance) }
-            } else {
-                projectiles.map { pt ->
-                    pt.direction?.pointModifier(progress)?.let { mod ->
-                        val adj = mod(pt)
-                        d { "$progress: moveit to $pt to $adj"}
-                        adj
-                    } ?: pt
-                }.map { it.toRect() } + (enemies - projectiles.toSet()).map { it.toRect() }
-            }
-
-            // note: more efficient to cycle over enemies than over points, but this more logical
-            costsF.mapXyCurrent { x, y, current ->
-                val pt = FramePoint(x,y).toRect()
-                if (enemyRect.any { pt.intersect(it) }) {
-                    current + nearEnemyCost
-                } else {
-                    current
-                }
-            }
-        }
-
-        private fun setForcePassable(passableSpot: List<FramePoint> = emptyList(), setTo: Boolean = true) {
-            if (passableSpot.isNotEmpty()) {
-                d { " force passable $passableSpot" }
-                for (spot in passableSpot) {
-                    // make it slighly
-                    passable.modifyTo(spot, MapConstants.oneGrid, setTo)
-                }
-            }
-        }
-
-        private fun setForceHighCost(grids: List<FramePoint> = emptyList()) {
-            // was some repeats
-            for (grid in grids.toSet()) {
-                d { " set highcost $grid" }
-                costsF.modifyTo(grid, MapConstants.oneGrid, HIGH_COST)
             }
         }
     }

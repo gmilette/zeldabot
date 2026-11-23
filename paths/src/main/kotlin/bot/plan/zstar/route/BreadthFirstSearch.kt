@@ -209,7 +209,8 @@ class BreadthFirstSearch(
                         direction = current.point.dirTo(neighbor)
                     )
 
-                    // add turning cost?, it's better to keep going straight
+                    // add turning cost?, it's better to keep going straight, actually no since
+                    // turning is a way around running away from enemies
 //                    val arriveDir = neighbor.direction ?: current.point.dirTo(neighbor)
 //                    val turning = current.point.direction != null && current.point.direction != arriveDir
 //                    val cost = neighborFinder.costF.get(neighbor) + if (turning) TURN_COST else 0

@@ -29,7 +29,7 @@ data class RoutePoint(val x: Int = 0, val y: Int = 0, val direction: Direction? 
     }
 }
 
-data class FramePoint(val x: Int = 0, val y: Int = 0, val direction: Direction? = null, val action: GamePad? = null) {
+data class FramePoint(val x: Int = 0, val y: Int = 0, val direction: Direction? = null, val action: GamePad? = null, var agent: Agent? = null) {
     constructor(x: Int = 0, y: Int = 0) : this(x, y, null)
 
     companion object {
