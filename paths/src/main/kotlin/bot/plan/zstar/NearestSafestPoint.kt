@@ -6,6 +6,7 @@ import bot.state.isOnMap
 import bot.state.map.Direction
 import bot.state.map.MapConstants
 import bot.state.map.pointModifier
+import util.CostMap
 import util.Map2d
 
 object NearestSafestPoint {
@@ -15,12 +16,12 @@ object NearestSafestPoint {
     fun mapNearest(state: MapLocationState, pts: List<FramePoint>) =
         pts.flatMap { nearestSafePoints(it, state.currentMapCell.zstar.costsF, state.currentMapCell.zstar.passable()) }
 
-    fun nearestSafePoints(point: FramePoint, costs: Map2d<Int>, passable: Map2d<Boolean>): List<FramePoint> =
+    fun nearestSafePoints(point: FramePoint, costs: CostMap, passable: Map2d<Boolean>): List<FramePoint> =
         Direction.values().map {
             nearestSafePoint(point, it, costs, passable)
         }
 
-    private fun nearestSafePoint(point: FramePoint, direction: Direction, costs: Map2d<Int>, passable: Map2d<Boolean>): FramePoint {
+    private fun nearestSafePoint(point: FramePoint, direction: Direction, costs: CostMap, passable: Map2d<Boolean>): FramePoint {
         var pt = point
         val modifier = direction.pointModifier()
         var ct = 0
@@ -47,6 +48,6 @@ object NearestSafestPoint {
         return pt
     }
 
-    private fun FramePoint.isSafe(costs: Map2d<Int>, passable: Map2d<Boolean>): Boolean =
+    private fun FramePoint.isSafe(costs: CostMap, passable: Map2d<Boolean>): Boolean =
         passable.get(this) && costs.get(this) <= 10
 }

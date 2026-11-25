@@ -1,9 +1,11 @@
 package bot.plan.zstar
 
+import util.RouteTimings
 import bot.plan.action.*
 import bot.plan.zstar.route.BreadthFirstSearch
 import bot.state.*
 import bot.state.map.Direction
+import util.CostMap
 import util.JsonFile
 import util.Map2d
 import util.d
@@ -61,12 +63,12 @@ class ZStar(
     private val highwayDivisor = 8
 
     // try x,y
-    private val initialMap: Map2d<Int> =
-        passable.mapXy { y, x -> if (x % highwayDivisor == 0 || y % highwayDivisor == 0) 1 else OFF_HIGHWAY_COST }
+    private val initialMap: CostMap =
+        passable.mapXyToCost { y, x -> if (x % highwayDivisor == 0 || y % highwayDivisor == 0) 1 else OFF_HIGHWAY_COST }
 
     // f values
     private val initialPassable = passable
-    var costsF: Map2d<Int> = initialMap.copy()
+    var costsF: CostMap = initialMap.copy()
 
     val neighborFinder = NeighborFinder(passable, halfPassable, isLevel)
 
@@ -101,10 +103,10 @@ class ZStar(
         return sum
     }
 
-    private fun Map2d<Int>.safe(point: FramePoint): Boolean =
+    private fun CostMap.safe(point: FramePoint): Boolean =
         get(point) < 1000
 
-    private fun Map2d<Int>.safeFromIntersect(point: FramePoint): Boolean =
+    private fun CostMap.safeFromIntersect(point: FramePoint): Boolean =
         get(point) < nearEnemyCost // note: if a cell is "high cost" it will be less than this too
 
     private val file = JsonFile("routeInput", "safe")
@@ -123,16 +125,16 @@ class ZStar(
 
     fun customize(param: ZRouteParam) {
         d { "Plan: iter = enemies ${param.enemies.size}" }
-        val passable = passableCustomizer.customizePassable(param)
-        costsF = customizer.customize(param)
+        val passable = RouteTimings.time(RouteTimings.PASSABLE) { passableCustomizer.customizePassable(param) }
+        costsF = RouteTimings.time(RouteTimings.CUSTOMIZE) { customizer.customize(param) }
         neighborFinder.costF = costsF
         neighborFinder.passable = passable
     }
 
     fun customizeProgressed(param: ZRouteParam) {
-        neighborFinder.passable = passableCustomizer.customizePassable(param)
+        neighborFinder.passable = RouteTimings.time(RouteTimings.PASSABLE) { passableCustomizer.customizePassable(param) }
         // only for bfs
-        val sequence = customizer.progressedGrids(param)
+        val sequence = RouteTimings.time(RouteTimings.GRIDS) { customizer.progressedGrids(param) }
         neighborFinder.costF = sequence.costAt(0)
         neighborFinder.costs = sequence
     }
@@ -216,7 +218,7 @@ class ZStar(
         if (search.isTheGoal(param.start, 0)) {
             return emptyList()
         }
-        val route = search.breadthFirstSearch(param.start).firstOrNull() ?: emptyList()
+        val route = RouteTimings.time(RouteTimings.SEARCH) { search.breadthFirstSearch(param.start) }.firstOrNull() ?: emptyList()
         d { " Route with bfs is ${route}"}
         return route
     }

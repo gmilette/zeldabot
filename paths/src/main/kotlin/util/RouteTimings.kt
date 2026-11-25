@@ -1,0 +1,96 @@
+package util
+
+import bot.DirectoryConstants
+import java.io.BufferedWriter
+import java.io.File
+import java.lang.management.ManagementFactory
+
+object RouteTimings {
+    var enabled = false
+
+    const val PREPARE = "prepare"
+    const val ROUTE = "route"
+    const val PASSABLE = "passable"
+    const val CUSTOMIZE = "customize"
+    const val GRIDS = "grids"
+    const val SEARCH = "search"
+    const val GOAL = "goal"
+
+    const val GOAL_CALLS = "goalCalls"
+    const val GOAL_MISSES = "goalMisses"
+    const val BFS_ITERATIONS = "bfsIterations"
+
+    private const val FLUSH_EVERY = 200
+
+    private val timedColumns = listOf(PREPARE, ROUTE, PASSABLE, CUSTOMIZE, GRIDS, SEARCH, GOAL)
+    private val countColumns = listOf(GOAL_CALLS, GOAL_MISSES, BFS_ITERATIONS)
+
+    private val nanos = HashMap<String, Long>()
+    private val counts = HashMap<String, Int>()
+    private var routeStart = 0L
+    private var allocStart = 0L
+    private var rowsSinceFlush = 0
+    private var writer: BufferedWriter? = null
+
+    // com.sun.management is HotSpot only; without it the alloc column is -1
+    private val threadBean = ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean
+
+    private fun allocatedBytes(): Long =
+        threadBean?.getThreadAllocatedBytes(Thread.currentThread().id) ?: -1
+
+    fun begin() {
+        if (!enabled) return
+        nanos.clear()
+        counts.clear()
+        allocStart = allocatedBytes()
+        routeStart = System.nanoTime()
+    }
+
+    inline fun <T> time(section: String, block: () -> T): T {
+        if (!enabled) return block()
+        val start = System.nanoTime()
+        try {
+            return block()
+        } finally {
+            add(section, System.nanoTime() - start)
+        }
+    }
+
+    fun add(section: String, elapsedNanos: Long) {
+        nanos[section] = (nanos[section] ?: 0L) + elapsedNanos
+    }
+
+    fun count(name: String, amount: Int = 1) {
+        if (!enabled) return
+        counts[name] = (counts[name] ?: 0) + amount
+    }
+
+    fun end(mapLoc: Int, algorithm: String, enemies: Int, projectiles: Int, pathSize: Int) {
+        if (!enabled || !DirectoryConstants.enableInfo) return
+        val totalNanos = System.nanoTime() - routeStart
+        val allocated = allocStart.takeIf { it >= 0 }?.let { (allocatedBytes() - it) / 1024 } ?: -1
+        val row = listOf(mapLoc, algorithm, enemies, projectiles, pathSize, totalNanos / 1000) +
+                timedColumns.map { (nanos[it] ?: 0L) / 1000 } +
+                countColumns.map { counts[it] ?: 0 } +
+                listOf(allocated)
+        val out = writer ?: open()
+        out.write(row.joinToString(","))
+        out.newLine()
+        if (++rowsSinceFlush >= FLUSH_EVERY) {
+            out.flush()
+            rowsSinceFlush = 0
+        }
+    }
+
+    private fun open(): BufferedWriter {
+        val file = File(DirectoryConstants.file("timing", "routeTimings_${System.currentTimeMillis()}.csv"))
+        return file.bufferedWriter().also { out ->
+            val header = listOf("mapLoc", "algorithm", "enemies", "projectiles", "pathSize", "totalUs") +
+                    timedColumns.map { "${it}Us" } + countColumns + listOf("allocKB")
+            out.write(header.joinToString(","))
+            out.newLine()
+            writer = out
+            Runtime.getRuntime().addShutdownHook(Thread { out.flush() })
+        }
+    }
+}

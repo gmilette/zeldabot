@@ -2,10 +2,10 @@ package util
 
 import bot.DirectoryConstants
 import bot.state.FramePoint
-import bot.state.distTo
 import bot.state.map.MapConstants
 import bot.state.onHighway
 import com.github.doyaaaaaken.kotlincsv.client.CsvWriter
+import kotlin.collections.toIntArray
 
 class Map2d<T>(
     val map: List<MutableList<T>>
@@ -48,8 +48,12 @@ class Map2d<T>(
         return Map2d(map.map { it.map { toT -> transform(toT) }.toMutableList() })
     }
 
+    fun mapXyToCost(transform: (Int, Int) -> Int): CostMap {
+        val rows = map.mapIndexed { x, r -> r.mapIndexed { y, c -> transform(x, y) }.toIntArray() }
+        return CostMap(rows)
+    }
+
     fun <V> mapXy(transform: (Int, Int) -> V): Map2d<V> {
-        // change to values
         return Map2d(map.mapIndexed { x, r -> r.mapIndexed { y, c -> transform(x, y) }.toMutableList() })
     }
 
@@ -65,20 +69,6 @@ class Map2d<T>(
     fun apply(transform: (Int, Int, T) -> Unit) {
         // change to values
         map.mapIndexed { x, r -> r.mapIndexed { y, c -> transform(x, y, c) } }
-    }
-
-    fun modify(link: FramePoint, point: FramePoint, sizeWide: Int = 16, sizeTall: Int = 16, how: (Int, T) -> T) {
-        for (y in point.y until point.y + sizeTall) {
-            for (x in point.x until point.x + sizeWide) {
-                try {
-                    val dist = link.distTo(FramePoint(x, y))
-                    val newVal = how(dist, map[y][x])
-                    map[y][x] = newVal
-                } catch (e: IndexOutOfBoundsException) {
-                    // just ignore this for now
-                }
-            }
-        }
     }
 
     fun set(point: FramePoint, newVal: T) {
@@ -101,16 +91,12 @@ class Map2d<T>(
         }
     }
 
-    fun add(other: Map2d<T>) {
-    }
-
     fun get(point: FramePoint): T =
         get(point.x, point.y)
 
     fun getOr(point: FramePoint, default: T): T =
         getOr(point.x, point.y, default)
 
-    // - 61?
     fun get(x: Int, y: Int): T =
         map[(y).coerceIn(0, MapConstants.MAX_Y)][x.coerceIn(
             0, MapConstants

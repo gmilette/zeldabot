@@ -1,5 +1,6 @@
 package bot.plan.action
 
+import util.RouteTimings
 import bot.plan.action.RouteTo.RouteParam
 import bot.plan.action.routeto.PointMoveAction
 import bot.plan.action.routeto.RouteExecution
@@ -164,6 +165,7 @@ class RouteTo(val params: Param = Param()) {
         nextPoint: FramePoint,
         attackableSpec: List<Agent> = emptyList()
     ): FramePoint {
+        RouteTimings.begin()
         val linkPt = state.frameState.link.point
         val ladder = state.frameState.ladder
         var nextPoint1 = nextPoint
@@ -192,7 +194,7 @@ class RouteTo(val params: Param = Param()) {
 //            return modifier(linkPt)
 //        }
 
-        val goalFunction = IsGoal(routeAction, state, param, attackableSpec)
+        val goalFunction = RouteTimings.time(RouteTimings.PREPARE) { IsGoal(routeAction, state, param, attackableSpec) }
         val bypassGoal = { point: FramePoint -> false}
         val paramZ = ZStar.ZRouteParam(
             start = linkPt,
@@ -209,11 +211,18 @@ class RouteTo(val params: Param = Param()) {
 
         val routePoints = if (param.breadthFirst) {
             val goalFunction = IsGoal(routeAction, state, param, attackableSpec)
-            mapCell.zstar.routeWithBfs(paramZ, goalFunction::isGoal)
+            RouteTimings.time(RouteTimings.ROUTE) { mapCell.zstar.routeWithBfs(paramZ, goalFunction::isGoal) }
             // do the NO goal zstar route
         } else {
-            mapCell.zstar.route(paramZ)
+            RouteTimings.time(RouteTimings.ROUTE) { mapCell.zstar.route(paramZ) }
         }
+        RouteTimings.end(
+            mapLoc = state.frameState.mapLoc,
+            algorithm = if (param.breadthFirst) "bfs" else "astar",
+            enemies = avoid.size,
+            projectiles = avoidProjectiles.size,
+            pathSize = routePoints.size
+        )
         route = FrameRoute(routePoints)
 
         route?.next15()

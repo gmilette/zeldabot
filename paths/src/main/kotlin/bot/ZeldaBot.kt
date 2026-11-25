@@ -14,8 +14,8 @@ import nintaco.api.API
 import nintaco.api.ApiSource
 import nintaco.api.Colors
 import nintaco.api.GamepadButtons
+import util.CostMap
 import util.LoggerOverride
-import util.Map2d
 import util.RunOnceLambda
 import util.d
 import java.io.File
@@ -615,7 +615,7 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
             }
         }
 
-        private fun drawCosts(dir: Direction, link: FramePoint, should: Boolean = false, map: Map2d<Int>) {
+        private fun drawCosts(dir: Direction, link: FramePoint, should: Boolean = false, map: CostMap) {
             map.map.forEachIndexed { y, row ->
                 row.forEachIndexed { x, v ->
                     // if it is in the attack grid color it

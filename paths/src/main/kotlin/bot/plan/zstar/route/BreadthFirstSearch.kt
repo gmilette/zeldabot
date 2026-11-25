@@ -1,14 +1,13 @@
 package bot.plan.zstar.route
 
 import bot.plan.action.distTo
-import bot.plan.zstar.CostMap
 import bot.plan.zstar.NeighborFinder
 import bot.plan.zstar.ZStar.Companion.DEBUG_B
 import bot.plan.zstar.ZStar.Companion.MAX_ITER
 import bot.plan.zstar.isSafe
 import bot.state.FramePoint
 import bot.state.dirTo
-import util.Map2d
+import util.RouteTimings
 import util.d
 import java.util.*
 
@@ -33,8 +32,13 @@ class CachingGoalChecker(
     data class GoalAt(val point: FramePoint, val frames: Int)
     private val cache = TreeMap<GoalAt, Boolean>(framePointFramesComparator)
 
-    fun isGoal(framePoint: FramePoint, isSafe: Boolean, framesProgressed: Int): Boolean =
-        cache.getOrPut(GoalAt(framePoint, framesProgressed)) { isGoalCheck(framePoint, isSafe, framesProgressed) }
+    fun isGoal(framePoint: FramePoint, isSafe: Boolean, framesProgressed: Int): Boolean {
+        RouteTimings.count(RouteTimings.GOAL_CALLS)
+        return cache.getOrPut(GoalAt(framePoint, framesProgressed)) {
+            RouteTimings.count(RouteTimings.GOAL_MISSES)
+            RouteTimings.time(RouteTimings.GOAL) { isGoalCheck(framePoint, isSafe, framesProgressed) }
+        }
+    }
 }
 
 
@@ -226,6 +230,8 @@ class BreadthFirstSearch(
             }
         }
         
+        RouteTimings.count(RouteTimings.BFS_ITERATIONS, iterations)
+
         if (DEBUG_B) {
             d { "BFS completed: found ${foundPaths.size} paths in $iterations iterations" }
             for (path in foundPaths) {

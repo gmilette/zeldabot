@@ -27,6 +27,7 @@ import bot.state.map.Direction
 import bot.state.map.MapConstants
 import bot.state.map.opposite
 import bot.state.map.pointModifier
+import util.CostMap
 import util.Map2d
 import java.io.File
 
@@ -97,7 +98,7 @@ data class GoalReached(
 data class RoutingResult(
     val paths: List<List<FramePoint>>,
     val targets: List<FramePoint>,
-    val costs: Map2d<Int>? = null,
+    val costs: CostMap? = null,
     /** cost at or above this is "near an enemy" */
     val dangerCost: Int = ZStar.nearEnemyCost,
     /** cost below this is a cheap (highway) square */
@@ -189,12 +190,10 @@ object RoutingSearchRunner {
             (0 until request.gridWidth).map { true }.toMutableList()
         })
 
-    private fun bfsCosts(request: RoutingRequest, inFrontOf: List<FramePoint>): Map2d<Int> =
+    private fun bfsCosts(request: RoutingRequest, inFrontOf: List<FramePoint>): CostMap =
         // the base must be nonzero: a cost-ordered search over an all-zero grid has no notion of
         // "further", so the priority queue is arbitrary and it never expands outward
-        Map2d((0 until request.gridHeight).map {
-            (0 until request.gridWidth).map { 1 }.toMutableList()
-        }).also { costs ->
+        CostMap((0 until request.gridHeight).map { IntArray(request.gridWidth) { 1 } }).also { costs ->
             for (enemy in request.enemies) {
                 costs.modifyTo(enemy.noDir(), MapConstants.oneGrid, bfsEnemyCost)
             }
@@ -236,7 +235,7 @@ object RoutingSearchRunner {
         targets: List<FramePoint>,
         goal: GoalForRun,
         neighborFinder: NeighborFinder,
-        costs: Map2d<Int>,
+        costs: CostMap,
         dangerCost: Int,
         normalCost: Int,
         name: String
@@ -401,7 +400,7 @@ class RoutingTestUIState(initialAlgorithm: RoutingAlgorithm? = null) {
     private var pathDirections by mutableStateOf<Map<FramePoint, Direction?>>(emptyMap())
     private var targetPoints by mutableStateOf<Set<FramePoint>>(emptySet())
     private var enemyPoints by mutableStateOf<Map<FramePoint, Direction?>>(emptyMap())
-    private var costs by mutableStateOf<Map2d<Int>?>(null)
+    private var costs by mutableStateOf<CostMap?>(null)
     private var dangerCost by mutableStateOf(ZStar.nearEnemyCost)
     private var normalCost by mutableStateOf(1)
 

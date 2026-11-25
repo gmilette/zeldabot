@@ -1,10 +1,10 @@
 package bot.plan.zstar
 
-import util.Map2d
+import util.CostMap
 
 class CostFSequence(
-    val costs: List<Map2d<Int>>
+    val costs: List<CostMap>
 ) {
-    fun costAt(progress: Int): Map2d<Int> =
+    fun costAt(progress: Int): CostMap =
         costs.getOrElse(progress,  { costs.last() })
 }

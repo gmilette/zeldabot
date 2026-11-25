@@ -2,6 +2,7 @@ package bot.plan.zstar
 
 import bot.state.*
 import bot.state.map.*
+import util.CostMap
 import util.Map2d
 import util.d
 import kotlin.random.Random
@@ -14,7 +15,7 @@ class NeighborFinder(
      */
     private val isLevel: Boolean = false,
 ) {
-    var costF: Map2d<Int> = Map2d(mutableListOf())
+    var costF: CostMap = CostMap(emptyList())
     var costs: CostFSequence = CostFSequence(emptyList())
 
     private val horizontal: List<Direction> = Direction.horizontal
@@ -367,7 +368,7 @@ class NeighborFinder(
         return costF.safe(point)
     }
 
-    fun Map2d<Int>.safe(point: FramePoint): Boolean =
+    fun CostMap.safe(point: FramePoint): Boolean =
         get(point) < 100
     /**
      * test at mid

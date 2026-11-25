@@ -6,16 +6,14 @@ import bot.plan.zstar.ZStar.Companion.OFF_HIGHWAY_COST
 import bot.plan.zstar.ZStar.Companion.nearEnemyCost
 import bot.plan.zstar.ZStar.ZRouteParam
 import bot.state.*
-import bot.state.MovementPrediction.movement
 import bot.state.map.Direction
 import bot.state.map.MapConstants
-import bot.state.map.pointModifier
+import util.CostMap
 import util.Geom
 import util.Map2d
 import util.d
 
 typealias PassableMap = Map2d<Boolean>
-typealias CostMap = Map2d<Int>
 
 fun CostMap.isSafe(point: FramePoint): Boolean =
     get(point) < 100
