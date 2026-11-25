@@ -1,32 +1,22 @@
 package bot.plan.action.routeto
 
-import bot.state.Agent
-import bot.state.EnemyState
-import bot.state.FramePoint
-import bot.state.MapLocationState
-import bot.state.down2
-import bot.state.downOneGrid
-import bot.state.left2
-import bot.state.leftHalfGrid
-import bot.state.leftOneGrid
-import bot.state.leftTwoGrid
+import bot.plan.action.aliveEnemies
+import bot.plan.action.projectiles
+import bot.state.*
 import bot.state.map.MapConstants
 import bot.state.map.MovingDirection
 import bot.state.map.horizontal
 import bot.state.map.pointModifier
 import bot.state.oam.swordDir
-import bot.state.relativeTo
-import bot.state.right2
-import bot.state.rightOneGrid
-import bot.state.up2
-import bot.state.upHalfGrid
-import bot.state.upOneGrid
-import bot.state.upTwoGrid
 import util.d
 
 object RouteToGetInFrontOf {
     fun getInFrontOfGridsForProjectiles(state: MapLocationState): List<FramePoint> =
-        state.frameState.enemies.filter { it.state == EnemyState.Projectile }.flatMap { agent ->
+        getInFrontOfGridsForProjectilesPoints(state.projectiles)
+
+    fun getInFrontOfGridsForProjectilesPoints(projectiles: List<Agent>): List<FramePoint> =
+        // 2 grids is the longest
+        projectiles.flatMap { agent ->
             when (agent.moving) {
                 MovingDirection.Left -> listOf(agent.point.leftTwoGrid.right2,
                     agent.point.leftTwoGrid.right2.upOneGrid)
@@ -42,6 +32,13 @@ object RouteToGetInFrontOf {
             }
         }
 
+    fun getInFrontOfGrids(enemies: List<Agent>, projectiles: List<Agent>): List<FramePoint> =
+        (getInFrontOfGridsSwordPoints(enemies) + getInFrontOfGridsForProjectilesPoints(projectiles)).also {
+            for (point in it) {
+                d { "in front grid $point"}
+            }
+        }
+
     fun getInFrontOfGrids(state: MapLocationState): List<FramePoint> =
         (getInFrontOfGridsSword(state) + getInFrontOfGridsForProjectiles(state)).also {
             for (point in it) {
@@ -50,7 +47,10 @@ object RouteToGetInFrontOf {
         }
 
     fun getInFrontOfGridsSword(state: MapLocationState): List<FramePoint> =
-        state.frameState.enemies.flatMap { agent: Agent ->
+        getInFrontOfGridsSwordPoints(state.aliveEnemies)
+
+    private fun getInFrontOfGridsSwordPoints(agents: List<Agent>): List<FramePoint> =
+        agents.flatMap { agent: Agent ->
             // sames as just agent.dir
             d { " sword agent at ${agent.point} dir ${agent.dir} calc ${swordDir.dirFront(agent)}"}
             swordDir.dirFront(agent)?.let { dir ->

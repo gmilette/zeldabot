@@ -25,6 +25,7 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
         boomerangCt: Int,
         isAttacking: Boolean,
         faceEnemy: Boolean, // note only for nextAttackAction right now, I dont know how to compute it
+        framesProgressed: Int, // how far in the future
         linkDir: Direction = state.frameState.link.dir,
         link: FramePoint = state.link
     ): PointMoveAction {
@@ -41,13 +42,14 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
             return PointMoveAction.ContinueAttack
         }
 
-        val safeToAttack = AttackActionBlockDecider.safeToAttack(link, enemies)
+        val safeToAttack = AttackActionBlockDecider.safeToAttack(link, MovementPrediction.progress(enemies, framesProgressed))
         if (!safeToAttack) {
             d(DEBUG) { " Unsafe to attack! (decision) "}
         }
         val canAttack = preparation.canAttack && safeToAttack
-        val shouldLongBoomerang by lazy { preparation.canLongAttack && param.allowRangedAttack && boomerangCt <= 0 && AttackLongActionDecider.shouldBoomerang(state, preparation.boomerangable, link, linkDir) }
-        val attackableAgents by lazy { preparation.attackable(linkDir) }
+        val shouldLongBoomerang by lazy { preparation.canLongAttack && param.allowRangedAttack && boomerangCt <= 0 && AttackLongActionDecider.shouldBoomerang(state,
+            MovementPrediction.progress(preparation.boomerangableAgents, framesProgressed).points, link, linkDir) }
+        val attackableAgents by lazy { MovementPrediction.progress(preparation.attackable(linkDir), framesProgressed) }
         val shouldLongAttack by lazy { canAttack && param.allowRangedAttack && AttackLongActionDecider.shouldShootSword(state, attackableAgents.points, link, linkDir) }
         val inRangeOf by lazy {
             AttackActionDecider.inRangeOf(linkDir, link, enemies = attackableAgents, param.useB, faceEnemy = faceEnemy)

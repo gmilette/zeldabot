@@ -142,13 +142,14 @@ class ProductionGoal(
     // canAttackFront is enforced - and the goal then happily picks a square in front of a sword
     private val isGoal = IsGoal(exec, state, param)
 
-    fun isGoal(point: FramePoint, isSafe: Boolean): Boolean = isGoal.isGoal(point, isSafe)
+    fun isGoal(point: FramePoint, isSafe: Boolean, framesProgressed: Int): Boolean =
+        isGoal.isGoal(point, isSafe, framesProgressed)
 
-    fun actionAt(point: FramePoint, isSafe: Boolean): PointMoveAction =
-        isGoal.getGoalAction(point, isSafe)
+    fun actionAt(point: FramePoint, isSafe: Boolean, framesProgressed: Int): PointMoveAction =
+        isGoal.getGoalAction(point, isSafe, framesProgressed)
 
-    fun describe(point: FramePoint, isSafe: Boolean): String =
-        actionAt(point, isSafe).let { it::class.simpleName ?: it.toString() }
+    fun describe(point: FramePoint, isSafe: Boolean, framesProgressed: Int): String =
+        actionAt(point, isSafe, framesProgressed).let { it::class.simpleName ?: it.toString() }
 
     fun inFrontOfEnemies(): List<FramePoint> =
         RouteToGetInFrontOf.getInFrontOfGridsSword(state)

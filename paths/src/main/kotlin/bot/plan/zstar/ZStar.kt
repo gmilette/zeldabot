@@ -89,7 +89,7 @@ class ZStar(
         val projectiles: List<FramePoint> = emptyList(),
         val pointBeforeStart: FramePoint? = null,
         val enemies: List<FramePoint> = emptyList(),
-        val isGoal: (FramePoint, Boolean) -> Boolean = { _, _ -> false },
+        val isGoal: (FramePoint, Boolean, Int) -> Boolean = { _, _, _ -> false },
         val rParam: RouteTo.RoutingParamCommon = RouteTo.RoutingParamCommon(),
     )
 
@@ -127,6 +127,13 @@ class ZStar(
         costsF = customizer.customize(param)
         neighborFinder.costF = costsF
         neighborFinder.passable = passable
+    }
+
+    fun customizeProgressed(param: ZRouteParam) {
+        customize(param)
+        // only for bfs
+        val sequence = customizer.progressedGrids(param)
+        neighborFinder.costs = sequence
     }
 
     private fun breadthSearch(
@@ -200,12 +207,12 @@ class ZStar(
 
     fun routeWithBfs(
         param: ZRouteParam,
-        isGoal: (FramePoint, Boolean) -> Boolean
+        isGoal: (FramePoint, Boolean, Int) -> Boolean
     ): List<FramePoint> {
-        customize(param)
+        customizeProgressed(param)
 
         val search = BreadthFirstSearch(isGoal, neighborFinder)
-        if (search.isTheGoal(param.start)) {
+        if (search.isTheGoal(param.start, 0)) {
             return emptyList()
         }
         val route = search.breadthFirstSearch(param.start).firstOrNull() ?: emptyList()
@@ -319,7 +326,7 @@ class ZStar(
 //                    doneBecause = "safe"
 //                    costsF.safe(point)
 //                }
-                param.rParam.finishWithinStrikingRange && param.isGoal(point, costsF.safe(point)) -> {
+                param.rParam.finishWithinStrikingRange && param.isGoal(point, costsF.safe(point), 0) -> {
                     doneBecause = "goal"
                     true
                 }

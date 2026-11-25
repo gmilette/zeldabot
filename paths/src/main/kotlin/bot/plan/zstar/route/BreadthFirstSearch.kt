@@ -1,11 +1,14 @@
 package bot.plan.zstar.route
 
 import bot.plan.action.distTo
+import bot.plan.zstar.CostMap
 import bot.plan.zstar.NeighborFinder
 import bot.plan.zstar.ZStar.Companion.DEBUG_B
 import bot.plan.zstar.ZStar.Companion.MAX_ITER
+import bot.plan.zstar.isSafe
 import bot.state.FramePoint
 import bot.state.dirTo
+import util.Map2d
 import util.d
 import java.util.*
 
@@ -24,36 +27,26 @@ data class SearchNode(
 )
 
 class CachingGoalChecker(
-    private val isGoalCheck: (FramePoint, Boolean) -> Boolean = { _, _ -> false },
+    private val isGoalCheck: (FramePoint, Boolean, Int) -> Boolean = { _, _ , _ -> false },
 ) {
-    private val cache = TreeMap<FramePoint, Boolean>(BreadthFirstSearch.framePointComparator)
+    private val framePointFramesComparator: Comparator<GoalAt> = compareBy({ it.point.x }, { it.point.y }, { it.point.direction?.ordinal ?: -1 }, { it.frames })
+    data class GoalAt(val point: FramePoint, val frames: Int)
+    private val cache = TreeMap<GoalAt, Boolean>(framePointFramesComparator)
 
-    fun isGoal(framePoint: FramePoint, isSafe: Boolean): Boolean =
-        cache.getOrPut(framePoint) { isGoalCheck(framePoint, isSafe) }
+    fun isGoal(framePoint: FramePoint, isSafe: Boolean, framesProgressed: Int): Boolean =
+        cache.getOrPut(GoalAt(framePoint, framesProgressed)) { isGoalCheck(framePoint, isSafe, framesProgressed) }
 }
 
 
 class BreadthFirstSearch(
-    isGoal: (FramePoint, Boolean) -> Boolean = { _, _ -> false },
+    isGoal: (FramePoint, Boolean, Int) -> Boolean = { _, _, _, -> false },
     private val neighborFinder: NeighborFinder,
 ) {
     private val goalChecker = CachingGoalChecker(isGoal)
 
     companion object {
         val MAX_PATHS = 3
-        // problems
-        // link goes to a corner
-        // link walks off map
-        // let's enemies get close, can't plan out routes that eventually
-        // get link farther away
-        // todo: need to have a constraint to not allow the route to leave an area ever
-        // maybe prioritize longer routes?
-        val SAFE_GOAL = false
         val framePointComparator: Comparator<FramePoint> = compareBy({ it.x }, { it.y }, { it.direction?.ordinal ?: -1 })
-    }
-
-    init {
-        initialCalculations()
     }
 
     private fun sortByCostThenSize(foundPaths: List<FoundPath>): List<List<FramePoint>> {
@@ -89,17 +82,14 @@ class BreadthFirstSearch(
         return sum
     }
 
-    private fun initialCalculations() {
-//        ableToLongAttack = longDecider.ableToShoot(state)
-    }
     /**
      * search out from current location
      * and find all goals
      * then we have
      */
-    fun isTheGoal(point: FramePoint): Boolean {
+    fun isTheGoal(point: FramePoint, framesProgressed: Int): Boolean {
         d { " goal from $point}"}
-        return goalChecker.isGoal(point, true)
+        return goalChecker.isGoal(point, true, framesProgressed)
     }
 
     private fun isSafe(point: FramePoint): Boolean {
@@ -166,7 +156,7 @@ class BreadthFirstSearch(
             //  to the 8 grid route, and explore it all. Maybe if it find no action it can find the safest route that leads
             // to a grid location instead. Rough 8 grid is all i need to create a go in X direction.
 
-            if (current.foundSafe && goalChecker.isGoal(current.point, true)) {
+            if (current.foundSafe && goalChecker.isGoal(current.point, true, current.depth)) {
                 // Ensure the final path includes the current point (last visited point)
                 //                val completePath = if (current.path.last().equalsAndDirection(current.point)) {
                 val completePath = if (current.path.last() == current.point) {
@@ -200,7 +190,10 @@ class BreadthFirstSearch(
             }
 
             for (neighbor in neighbors - visited) {
-                val safe = isSafe(neighbor)
+                val depth = current.depth + 1
+                val costFAt = neighborFinder.costs.costAt(depth)
+
+                val safe = costFAt.isSafe(neighbor)
                 val shouldExplore = if (current.foundSafe) safe else true
                 val newFoundSafe = current.foundSafe || safe
 
@@ -214,14 +207,15 @@ class BreadthFirstSearch(
 //                    val arriveDir = neighbor.direction ?: current.point.dirTo(neighbor)
 //                    val turning = current.point.direction != null && current.point.direction != arriveDir
 //                    val cost = neighborFinder.costF.get(neighbor) + if (turning) TURN_COST else 0
-                    val cost = neighborFinder.costF.get(neighbor)
+//                    val cost = neighborFinder.costF.get(neighbor)
+                    val cost = costFAt.get(neighbor)
                     d(DEBUG_B) { "  $neighbor: $cost to $newPath" }
 
                     queue.offer(
                         SearchNode(
                             point = neighbor,
                             path = newPath,
-                            depth = current.depth + 1,
+                            depth = depth,
                             foundSafe = newFoundSafe,
                             cost = current.cost + cost,
                         )

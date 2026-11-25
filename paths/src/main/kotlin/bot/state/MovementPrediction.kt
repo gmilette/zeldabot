@@ -1,6 +1,7 @@
 package bot.state
 
 import bot.state.MovementPrediction.SwingMotionTable.PrecomputedSwingMotions
+import bot.state.map.pointModifier
 import bot.state.oam.EnemyObjectTypes
 import util.d
 
@@ -15,6 +16,17 @@ object MovementPrediction {
      */
     fun whileSwinging(agent: Agent, cycle: StunCycle): Int {
         return agent.predictPixels(cycle, FRAMES_BEFORE_HIT_WINDOW)
+    }
+
+    fun progress(agents: List<Agent>, progress: Int): List<Agent> =
+        agents.map { progress(it, progress) }
+
+    fun progress(agent: Agent, progress: Int): Agent {
+        if (progress == 0) return agent
+        val direction = agent.point.direction ?: return agent
+        val movement = movement(agent, progress)
+        val movedPoint = direction.pointModifier(movement)(agent.point)
+        return agent.copy(point = movedPoint)
     }
 
     fun movement(agent: Agent?, frames: Int, cycle: StunCycle = StunCycleDetector.UNKNOWN): Int {

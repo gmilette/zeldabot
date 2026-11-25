@@ -27,6 +27,7 @@ class RoutePreparation(val params: Param = Param()) {
     private var attackable: List<Agent> = emptyList()
         private set
     var boomerangable: List<FramePoint> = emptyList()
+    var boomerangableAgents: List<Agent> = emptyList()
     // can be stopped by a bubble
     var canAttack = false
     // link can still attack even if hit with bubble
@@ -38,7 +39,8 @@ class RoutePreparation(val params: Param = Param()) {
     var avoid: List<Agent> = emptyList()
     var avoidProjectiles: List<Agent> = emptyList()
     var passable: List<FramePoint> = emptyList()
-    var forceHighCost: List<FramePoint> = emptyList()
+//    var forceHighCost: List<FramePoint> = emptyList()
+//    var avoidEnemies: List<Agent> = emptyList()
 
     fun attackable(forDir: Direction): List<Agent> = attackableFrom.getOrDefault(forDir, emptyList())
 
@@ -86,9 +88,10 @@ class RoutePreparation(val params: Param = Param()) {
         }
         val stunnedAgents = attackable.filter { it.stunnedLeft in 1..STUN_AGAIN }.toSet()
         val affectedByProjectileLoot = state.loot.filter { it.lootNeeded(state) }
-        boomerangable =
-            (affectedByProjectileAgents + affectedByProjectileLoot - stunnedAgents)
-                .map { it.point }  // won't boomerang for useless stuff like keys, compass, etc.
+        boomerangableAgents = (affectedByProjectileAgents + affectedByProjectileLoot - stunnedAgents)
+        boomerangable = boomerangableAgents.map { it.point }
+//            (affectedByProjectileAgents + affectedByProjectileLoot - stunnedAgents)
+//                .map { it.point }  // won't boomerang for useless stuff like keys, compass, etc.
 
         // what is only boomerangable?
 //        onlyBoomerangable = (boomerangable - attackable.map { it.point }.toSet())
@@ -161,9 +164,9 @@ class RoutePreparation(val params: Param = Param()) {
             }
         }
 
-        val inFrontOfGrids = RouteToGetInFrontOf.getInFrontOfGrids(state)
 
-        forceHighCost = routeParam.rParam.forceHighCost + inFrontOfGrids
+//        val inFrontOfGrids = RouteToGetInFrontOf.getInFrontOfGrids(state)
+//        forceHighCost = routeParam.rParam.forceHighCost + inFrontOfGrids
 
 //        val passable = routeParam.rParam.forcePassable.toMutableList()
 //        state.frameState.ladder?.let {

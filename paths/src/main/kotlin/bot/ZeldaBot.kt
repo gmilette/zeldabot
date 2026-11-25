@@ -399,8 +399,9 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
         private val drawAttackPoints = false
         private val drawDamaged = true
         private val drawHasLessThanMaxHp = false
+        private val drawMovement = true
         private val drawEnemyCosts = false
-        private val drawLinkSafetyIndicator = true
+        private val drawLinkSafetyIndicator = false
 
         private val rhinoHeadLeftUp = 0xFA // foot up
         private val rhinoHeadLeftUp2 = 0xFC // foot down
@@ -512,6 +513,16 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
                             for (pt in pts) {
                                 api.drawOval(pt.x, pt.y + MapConstants.yAdjust, 2, 2)
                             }
+                        }
+                    }
+
+                    if (drawMovement) {
+                        for (enemy in frameState.enemies) {
+                            val move8 = MovementPrediction.movement(enemy, 8, frameState.stunCycle.stunCycle)
+                            val draw = enemy.dir.pointModifier(move8)(enemy.point)
+                            api.color = Colors.BLACK2
+                            api.drawRect(draw.x, draw.y + MapConstants.yAdjust, MapConstants.halfGrid, MapConstants.halfGrid)
+                            api.fillRect(draw.x, draw.y + MapConstants.yAdjust, MapConstants.halfGrid, MapConstants.halfGrid)
                         }
                     }
 

@@ -1,10 +1,12 @@
 package bot.plan.zstar
 
+import bot.plan.action.routeto.RouteToGetInFrontOf
 import bot.plan.zstar.ZStar.Companion.HIGH_COST
 import bot.plan.zstar.ZStar.Companion.OFF_HIGHWAY_COST
 import bot.plan.zstar.ZStar.Companion.nearEnemyCost
 import bot.plan.zstar.ZStar.ZRouteParam
 import bot.state.*
+import bot.state.MovementPrediction.movement
 import bot.state.map.Direction
 import bot.state.map.MapConstants
 import bot.state.map.pointModifier
@@ -14,6 +16,10 @@ import util.d
 
 typealias PassableMap = Map2d<Boolean>
 typealias CostMap = Map2d<Int>
+
+fun CostMap.isSafe(point: FramePoint): Boolean =
+    get(point) < 100
+
 
 class PassableGridCustomizer(
     val initialPassable: PassableMap,
@@ -63,15 +69,17 @@ class GridCustomizer(
 
     fun progressedGrids(param: ZRouteParam, maxProgressionFrames: Int = MapConstants.twoGrid): CostFSequence {
         val costs = mutableListOf<CostMap>()
+        val base = initialMap.copy()
+        setForceHighCost(base, param.rParam.forceHighCost)
         for (progress in 0..maxProgressionFrames) {
-            val costsF = initialMap.copy()
+            val costsF = base.copy()
             setEnemyCostsByIntersect(costsF, param.enemies, param.projectiles, progress)
-            setForceHighCost(costsF, param.rParam.forceHighCost)
             costs.add(costsF)
         }
-        val sequence = CostFSequence(costs)
-        return sequence
+        return CostFSequence(costs)
     }
+
+    private fun List<FramePoint>.agents(): List<Agent> = mapNotNull { pt -> pt.agent?.copy(point = pt) }
 
     private fun setEnemyCostsByIntersect(costsF: CostMap,
                                          enemies: List<FramePoint> = emptyList(),
@@ -79,21 +87,31 @@ class GridCustomizer(
                                          progress: Int = 0) {
         // it takes about 4 to turn around
         val turnAroundTolerance = 0 // eh, maybe helps a little but no
-        val enemyRect = if (progress == 0) {
-            enemies.map { it.toRectPlus(turnAroundTolerance) }
-        } else {
-            projectiles.map { pt ->
-                // dumb assumption moving 1 pixel per frame
-                val movement = MovementPrediction.movement(pt.agent, progress)
-                pt.direction?.pointModifier(movement)?.let { mod ->
-                    val adj = mod(pt)
-                    d { "$progress: moveit to $pt to $adj"}
-                    adj
-                } ?: pt
-            }.map { it.toRect() } + (enemies - projectiles.toSet()).map { it.toRect() }
-        }
+//        val enemyRect = if (progress == 0) {
+//            enemies.map { it.toRectPlus(turnAroundTolerance) }
+//        } else {
+            val enemies = enemies.map { progress(it, progress) }
+            val projectiles = projectiles.map { progress(it, progress) }
+            val inFrontOf = RouteToGetInFrontOf.getInFrontOfGrids(enemies.agents(), projectiles.agents())
+            // only projectiles
+//            projectiles.map { pt ->
+//                // dumb assumption moving 1 pixel per frame
+//                val movement = MovementPrediction.movement(pt.agent, progress)
+//                pt.direction?.pointModifier(movement)?.let { mod ->
+//                    val adj = mod(pt)
+//                    d { "$progress: moveit to $pt to $adj"}
+//                    adj
+//                } ?: pt
+//            }.map { it.toRect() } + (enemies - projectiles.toSet()).map { it.toRect() }
+            val enemyRect = (enemies + projectiles + inFrontOf).map { it.toRect() }
+//        }
 
         setEnemyCosts(costsF, enemyRect)
+    }
+
+    private fun progress(pt: FramePoint, progress: Int): FramePoint {
+        val agent = pt.agent ?: return pt
+        return MovementPrediction.progress(agent, progress).point
     }
 
     private fun setEnemyCosts(costsF: CostMap, enemyRect: List<Geom.Rectangle>) {

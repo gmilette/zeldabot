@@ -41,6 +41,12 @@ object AttackActionBlockDecider {
     private fun safeToAttack(link: FramePoint, agent: Agent): Boolean {
         if (agent.dir == Direction.None) return true
 
+        // Idea:
+        // if link is about to attack this enemy then it's fine if it is close!
+        // don't worry about enemies that you are attacking, if that one is
+        // getting close then just attack it to kill it. we are worried
+        // about projectiles or enemies that link does not want to attack
+        // what about pancake
         val modifier = if (agent.state == EnemyState.Projectile) {
             // fireball speed: 25
             agent.dir.pointModifier(MapConstants.oneGridPoint5)

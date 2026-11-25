@@ -15,6 +15,7 @@ class NeighborFinder(
     private val isLevel: Boolean = false,
 ) {
     var costF: Map2d<Int> = Map2d(mutableListOf())
+    var costs: CostFSequence = CostFSequence(emptyList())
 
     private val horizontal: List<Direction> = Direction.horizontal
     private val vertical: List<Direction> = Direction.vertical

@@ -115,7 +115,7 @@ class RoutingSearchRunnerTest {
         val stopHere = FramePoint(start.x + MapConstants.oneGrid, start.y)
         val result = RoutingSearchRunner.run(
             request(RoutingAlgorithm.BreadthFirst)
-                .copy(goalOverride = { point, _ -> point.x == stopHere.x && point.y == stopHere.y })
+                .copy(goalOverride = { point, _, _ -> point.x == stopHere.x && point.y == stopHere.y })
         )
 
         result.paths.shouldNotBeEmpty()

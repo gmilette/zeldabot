@@ -21,6 +21,7 @@ class BreadthFirstSearchTest {
     private fun makeNeighborFinder(): NeighborFinder =
         NeighborFinder(allPassableMap(), halfPassable = false).also {
             it.costF = Map2d.Builder<Int>().add(168, 256, 0).build()
+            it.costs = CostFSequence(listOf(it.costF))
         }
 
     @Before
@@ -44,7 +45,7 @@ class BreadthFirstSearchTest {
         val goalX = 16
         val goalY = 8
 
-        val isGoal: (FramePoint, Boolean) -> Boolean = { point, _ ->
+        val isGoal: (FramePoint, Boolean, Int) -> Boolean = { point, _, _ ->
             point.x == goalX && point.y == goalY && point.direction == Direction.Down
         }
 
@@ -63,7 +64,7 @@ class BreadthFirstSearchTest {
         val start = FramePoint(8, 8)
         val goal = FramePoint(10, 8)
 
-        val bfs = BreadthFirstSearch({ point, _ -> point.x == goal.x && point.y == goal.y }, makeNeighborFinder())
+        val bfs = BreadthFirstSearch({ point, _, _ -> point.x == goal.x && point.y == goal.y }, makeNeighborFinder())
         val paths = bfs.breadthFirstSearch(start)
 
         paths.shouldNotBeEmpty()

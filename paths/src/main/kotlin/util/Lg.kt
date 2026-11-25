@@ -17,8 +17,8 @@ object LoggerOverride {
     private val allowed = mutableListOf("")
     private val denied = mutableListOf(
         //"bot.state.oam.OamStateReasoner",
-        "bot.plan.zstar.ZStar",
-        "bot.plan.action.routeto.RouteToGetInFrontOf",
+//        "bot.plan.zstar.ZStar",
+//        "bot.plan.action.routeto.RouteToGetInFrontOf",
         "bot.state.HeartsStateCalculator",
         "bot.plan.runner.PlanRunner",
         "bot.state.oam.LinkDirectionFinder",

@@ -50,13 +50,13 @@ class RoutingTestGoalTest {
     fun `without ranged attacks the goal is sword range`() {
         val isGoal = goal(fullHealth = false)
 
-        isGoal(FramePoint(87, 80, direction = Direction.Right), true) shouldBe true
-        isGoal(start.copy(direction = Direction.Right), true) shouldBe false
+        isGoal(FramePoint(87, 80, direction = Direction.Right), true, 0) shouldBe true
+        isGoal(start.copy(direction = Direction.Right), true, 0) shouldBe false
     }
 
     @Test
     fun `at full health the beam makes the enemy's line a goal`() {
-        goal(fullHealth = true)(start.copy(direction = Direction.Right), true) shouldBe true
+        goal(fullHealth = true)(start.copy(direction = Direction.Right), true, 0) shouldBe true
     }
 
     @Test
@@ -100,10 +100,10 @@ class RoutingTestGoalTest {
         )
 
         // the enemy is at x=112 facing Left, so standing left of it and striking Right is its front
-        g.isGoal(FramePoint(87, 80, direction = Direction.Right), true) shouldBe false
-        g.isGoal(FramePoint(137, 80, direction = Direction.Left), true) shouldBe true
-        g.isGoal(FramePoint(112, 55, direction = Direction.Down), true) shouldBe true
-        g.isGoal(FramePoint(112, 105, direction = Direction.Up), true) shouldBe true
+        g.isGoal(FramePoint(87, 80, direction = Direction.Right), true, 0) shouldBe false
+        g.isGoal(FramePoint(137, 80, direction = Direction.Left), true, 0) shouldBe true
+        g.isGoal(FramePoint(112, 55, direction = Direction.Down), true, 0) shouldBe true
+        g.isGoal(FramePoint(112, 105, direction = Direction.Up), true, 0) shouldBe true
     }
 
     @Test
@@ -112,7 +112,7 @@ class RoutingTestGoalTest {
             start, Direction.Right, listOf(enemy), isLevel = false, mapLoc = 0
         )
 
-        g.isGoal(FramePoint(87, 80, direction = Direction.Right), true) shouldBe true
+        g.isGoal(FramePoint(87, 80, direction = Direction.Right), true, 0) shouldBe true
     }
 
     @Test

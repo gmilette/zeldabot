@@ -199,11 +199,11 @@ class RouteTo(val params: Param = Param()) {
             targets = to,
             pointBeforeStart = state.previousMove.from,
             enemies = avoid.pointsWithAgent,
-            projectiles = avoidProjectiles.map { it.point }, // don't add if there is no dodging
+            projectiles = avoidProjectiles.pointsWithAgent, // .map { it.point }, // don't add if there is no dodging
             isGoal = goalFunction::isGoal,
             rParam = param.rParam.copy(
                 forcePassable = passable,
-                forceHighCost = param.rParam.forceHighCost + inFrontOfGrids
+                forceHighCost = param.rParam.forceHighCost // + inFrontOfGrids // added in zstar
             )
         )
 
@@ -222,7 +222,7 @@ class RouteTo(val params: Param = Param()) {
         if (nextPoint1.isZero) {
             d { "NO ROUTE" }
         } else {
-            d { " router size: ${route?.numPoints ?: 0} goal: ${goalFunction.getGoalAction(nextPoint1, isSafe = true)}" }
+            d { " router size: ${route?.numPoints ?: 0} goal: ${goalFunction.getGoalAction(nextPoint1, isSafe = true, 0)}" }
             route?.next5()
 //            d { " next 100 "}
 //            route?.next100()
@@ -241,18 +241,20 @@ class IsGoal(
     attackableSpec: List<Agent> = emptyList()
 ) {
     val determine = routeAction.getDetermine(state, param, attackableSpec)
-    fun isGoal(point: FramePoint, isSafe: Boolean): Boolean {
-        val action = getGoalAction(point, isSafe)
+    fun isGoal(point: FramePoint, isSafe: Boolean, framesProgressed: Int): Boolean {
+        val action = getGoalAction(point, isSafe, framesProgressed)
 //            action == PointMoveAction.LongAttack || action == PointMoveAction.ShortAttack || action == PointMoveAction.BoomerangAttack
         return action != PointMoveAction.Route
     }
 
-    fun getGoalAction(point: FramePoint, isSafe: Boolean): PointMoveAction =
+    fun getGoalAction(point: FramePoint, isSafe: Boolean, framesProgressed: Int): PointMoveAction =
+        // TODO: Have to progress enemies, attackable agents, and boomerangable
         determine.nextAttackAction(state, emptyList(),
             state.frameState.enemies, // not sure if this will contain what i want
             param, routeAction.boomerangCt,
             routeAction.theAttack.isAttacking(state),
             faceEnemy = isSafe && false, // just for now never face the enemy
+            framesProgressed = framesProgressed,
             link = point, linkDir = point.direction ?: Direction.None
         )
 }
