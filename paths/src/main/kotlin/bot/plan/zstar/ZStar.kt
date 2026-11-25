@@ -130,9 +130,10 @@ class ZStar(
     }
 
     fun customizeProgressed(param: ZRouteParam) {
-        customize(param)
+        neighborFinder.passable = passableCustomizer.customizePassable(param)
         // only for bfs
         val sequence = customizer.progressedGrids(param)
+        neighborFinder.costF = sequence.costAt(0)
         neighborFinder.costs = sequence
     }
 
