@@ -193,6 +193,8 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
 
         if (fast) {
             api.setSpeed(400)
+        } else {
+            api.setSpeed(100)
         }
 
         // this is a debug function so the debug UI can control link

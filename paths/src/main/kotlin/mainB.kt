@@ -92,6 +92,7 @@ private fun Debugview(model: ZeldaModel, debugView: MutableState<Boolean>) {
     val draw = remember { mutableStateOf(ZeldaBot.draw) }
     val ladder = remember { mutableStateOf(true) }
     val log = remember { mutableStateOf(ZeldaBot.log) }
+    val fast = remember { mutableStateOf(ZeldaBot.fast) }
     val inv = remember { mutableStateOf(ZeldaBot.invincible) }
     val max = remember { mutableStateOf(ZeldaBot.maxLife) }
     val allowAttack = remember { mutableStateOf(RouteTo.allowAttack) }
@@ -234,6 +235,15 @@ private fun Debugview(model: ZeldaModel, debugView: MutableState<Boolean>) {
 //                        model.invincible(it)
 //                    }
 //                )
+
+                Text("Fast")
+                Checkbox(
+                    checked = fast.value,
+                    onCheckedChange = {
+                        fast.value = it
+                        model.fast(it)
+                    }
+                )
 
                 Text("Log")
                 Checkbox(
@@ -554,6 +564,10 @@ class ZeldaModel : ZeldaBot.ZeldaMonitor {
 
     fun log(act: Boolean) {
         ZeldaBot.log = act
+    }
+
+    fun fast(act: Boolean) {
+        ZeldaBot.fast = act
     }
 
     fun fixLocationToZapper(act: Boolean) {
