@@ -221,7 +221,11 @@ class RouteTo(val params: Param = Param()) {
             algorithm = if (param.breadthFirst) "bfs" else "astar",
             enemies = avoid.size,
             projectiles = avoidProjectiles.size,
-            pathSize = routePoints.size
+            pathSize = routePoints.size,
+            canAttack = goalFunction.determine.preparation.canAttack,
+            canUseSword = state.frameState.canUseSword,
+            linkAttacking = state.frameState.linkDoingAnAttack(),
+            attackable = goalFunction.determine.preparation.attackable(state.frameState.link.dir).size
         )
         route = FrameRoute(routePoints)
 

@@ -49,9 +49,9 @@ class ZStar(
          * shouldn't need to have any extra off highway cost since link doesn't route there anyway, but still keep it
          * as slightly higher
          */
-//        const val OFF_HIGHWAY_COST = 10
+        const val OFF_HIGHWAY_COST = 10
         // link should never move off highway
-        const val OFF_HIGHWAY_COST = onEnemyCost - 1000
+//        const val OFF_HIGHWAY_COST = onEnemyCost - 1000
 //        val HIGH_COST = onEnemyCost - 1000// this makes link avoid the swords even more, but also attack less
     }
 
@@ -135,6 +135,7 @@ class ZStar(
         neighborFinder.passable = RouteTimings.time(RouteTimings.PASSABLE) { passableCustomizer.customizePassable(param) }
         // only for bfs
         val sequence = RouteTimings.time(RouteTimings.GRIDS) { customizer.progressedGrids(param) }
+        costsF = sequence.costAt(0)
         neighborFinder.costF = sequence.costAt(0)
         neighborFinder.costs = sequence
     }

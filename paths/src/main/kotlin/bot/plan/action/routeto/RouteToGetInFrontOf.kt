@@ -14,35 +14,45 @@ object RouteToGetInFrontOf {
     fun getInFrontOfGridsForProjectiles(state: MapLocationState): List<FramePoint> =
         getInFrontOfGridsForProjectilesPoints(state.projectiles)
 
-    fun getInFrontOfGridsForProjectilesPoints(projectiles: List<Agent>): List<FramePoint> =
+    fun getInFrontOfGridsForProjectilesPoints(projectiles: List<Agent>): List<FramePoint> {
         // 2 grids is the longest
-        projectiles.flatMap { agent ->
+        d { "num projectiles points: ${projectiles.size}" }
+//        projectiles.forEach {
+//            d { "grid for $it --> ${it.moving}" }
+//        }
+        return projectiles.flatMap { agent ->
             when (agent.moving) {
-                MovingDirection.Left -> listOf(agent.point.leftTwoGrid.right2,
-                    agent.point.leftTwoGrid.right2.upOneGrid)
+                MovingDirection.Left -> listOf(
+                    agent.point.leftTwoGrid.right2,
+                    agent.point.leftTwoGrid.right2.upOneGrid
+                )
+
                 MovingDirection.Right -> listOf(agent.point.rightOneGrid.left2)
                 MovingDirection.Down -> listOf(agent.point.downOneGrid.up2)
                 MovingDirection.Up -> listOf(agent.point.upTwoGrid.down2)
-                is MovingDirection.Diagonal -> listOf(agent.point.relativeTo(agent.moving.slope))
+                is MovingDirection.Diagonal -> listOf(agent.point.relativeTo(agent.moving.slope, MapConstants.oneGrid))
                 else -> emptyList()
             }.also {
                 if (it.isNotEmpty()) {
                     d { "${agent.point} is moving ${agent.moving.javaClass.simpleName} in front --> $it" }
                 }
             }
+        }.also {
+            d { "DDDD agent points ${it}" }
         }
+    }
 
     fun getInFrontOfGrids(enemies: List<Agent>, projectiles: List<Agent>): List<FramePoint> =
         (getInFrontOfGridsSwordPoints(enemies) + getInFrontOfGridsForProjectilesPoints(projectiles)).also {
             for (point in it) {
-                d { "in front grid $point"}
+                d { "in front grid point $point ${point.agent?.state}"}
             }
         }
 
     fun getInFrontOfGrids(state: MapLocationState): List<FramePoint> =
         (getInFrontOfGridsSword(state) + getInFrontOfGridsForProjectiles(state)).also {
             for (point in it) {
-                d { "in front grid $point"}
+                d { "in front grid $point  ${point.agent?.state}"}
             }
         }
 

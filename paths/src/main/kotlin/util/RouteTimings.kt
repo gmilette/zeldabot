@@ -65,14 +65,17 @@ object RouteTimings {
         counts[name] = (counts[name] ?: 0) + amount
     }
 
-    fun end(mapLoc: Int, algorithm: String, enemies: Int, projectiles: Int, pathSize: Int) {
+    fun end(
+        mapLoc: Int, algorithm: String, enemies: Int, projectiles: Int, pathSize: Int,
+        canAttack: Boolean, canUseSword: Boolean, linkAttacking: Boolean, attackable: Int
+    ) {
         if (!enabled || !DirectoryConstants.enableInfo) return
         val totalNanos = System.nanoTime() - routeStart
         val allocated = allocStart.takeIf { it >= 0 }?.let { (allocatedBytes() - it) / 1024 } ?: -1
         val row = listOf(mapLoc, algorithm, enemies, projectiles, pathSize, totalNanos / 1000) +
                 timedColumns.map { (nanos[it] ?: 0L) / 1000 } +
                 countColumns.map { counts[it] ?: 0 } +
-                listOf(allocated)
+                listOf(allocated, canAttack, canUseSword, linkAttacking, attackable)
         val out = writer ?: open()
         out.write(row.joinToString(","))
         out.newLine()
@@ -86,7 +89,8 @@ object RouteTimings {
         val file = File(DirectoryConstants.file("timing", "routeTimings_${System.currentTimeMillis()}.csv"))
         return file.bufferedWriter().also { out ->
             val header = listOf("mapLoc", "algorithm", "enemies", "projectiles", "pathSize", "totalUs") +
-                    timedColumns.map { "${it}Us" } + countColumns + listOf("allocKB")
+                    timedColumns.map { "${it}Us" } + countColumns +
+                    listOf("allocKB", "canAttack", "canUseSword", "linkAttacking", "attackable")
             out.write(header.joinToString(","))
             out.newLine()
             writer = out

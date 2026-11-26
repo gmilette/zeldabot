@@ -25,7 +25,11 @@ object MovementPrediction {
         if (progress == 0) return agent
         val direction = agent.point.direction ?: return agent
         val movement = movement(agent, progress)
-        val movedPoint = direction.pointModifier(movement)(agent.point)
+        val movedPoint = if (agent.state == EnemyState.Projectile) {
+            agent.moving.pointModifier(movement)(agent.point)
+        } else {
+            direction.pointModifier(movement)(agent.point)
+        }
         return agent.copy(point = movedPoint)
     }
 

@@ -12,7 +12,7 @@ val List<Agent>.points: List<FramePoint>
 
 val List<Agent>.pointsWithAgent: List<FramePoint>
     get() = this.map {
-        val pt = it.point
+        val pt = it.point.withDir(it.dir)
         pt.agent = it
         pt
     }
