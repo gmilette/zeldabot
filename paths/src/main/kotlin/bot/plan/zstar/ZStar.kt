@@ -217,9 +217,12 @@ class ZStar(
 
         val search = BreadthFirstSearch(isGoal, neighborFinder)
         if (search.isTheGoal(param.start, 0)) {
+            RouteTimings.set(RouteTimings.BFS_MODE, RouteTimings.MODE_START_IS_GOAL)
             return emptyList()
         }
-        val route = RouteTimings.time(RouteTimings.SEARCH) { search.breadthFirstSearch(param.start) }.firstOrNull() ?: emptyList()
+        val route = RouteTimings.time(RouteTimings.SEARCH) {
+            search.breadthFirstSearch(param.start, targets = param.enemies)
+        }.firstOrNull() ?: emptyList()
         d { " Route with bfs is ${route}"}
         return route
     }

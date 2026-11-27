@@ -6,7 +6,7 @@ import java.io.File
 import java.lang.management.ManagementFactory
 
 object RouteTimings {
-    var enabled = false
+    var enabled = true
 
     const val PREPARE = "prepare"
     const val ROUTE = "route"
@@ -19,11 +19,19 @@ object RouteTimings {
     const val GOAL_CALLS = "goalCalls"
     const val GOAL_MISSES = "goalMisses"
     const val BFS_ITERATIONS = "bfsIterations"
+    const val BFS_MODE = "bfsMode"
+
+    const val MODE_SAFE_GOAL = 1
+    const val MODE_SAFE_CLOSEST = 2
+    const val MODE_RELAXED_GOAL = 3
+    const val MODE_RELAXED_CLOSEST = 4
+    const val MODE_NOTHING = 5
+    const val MODE_START_IS_GOAL = 6
 
     private const val FLUSH_EVERY = 200
 
     private val timedColumns = listOf(PREPARE, ROUTE, PASSABLE, CUSTOMIZE, GRIDS, SEARCH, GOAL)
-    private val countColumns = listOf(GOAL_CALLS, GOAL_MISSES, BFS_ITERATIONS)
+    private val countColumns = listOf(GOAL_CALLS, GOAL_MISSES, BFS_ITERATIONS, BFS_MODE)
 
     private val nanos = HashMap<String, Long>()
     private val counts = HashMap<String, Int>()
@@ -63,6 +71,11 @@ object RouteTimings {
     fun count(name: String, amount: Int = 1) {
         if (!enabled) return
         counts[name] = (counts[name] ?: 0) + amount
+    }
+
+    fun set(name: String, value: Int) {
+        if (!enabled) return
+        counts[name] = value
     }
 
     fun end(

@@ -7,11 +7,11 @@ import bot.plan.zstar.ZStar.Companion.MAX_ITER
 import bot.plan.zstar.isSafe
 import bot.state.FramePoint
 import bot.state.dirTo
+import bot.state.distTo
 import util.RouteTimings
 import util.d
 import java.util.*
 
-typealias Paths = List<Path>
 typealias Path = List<FramePoint>
 
 private var idCt = 0
@@ -116,16 +116,57 @@ class BreadthFirstSearch(
 
     data class FoundPath(val path: List<FramePoint>, val cost: Int)
 
+
+    data class PathResult(val path: List<Path>, val closestToEnemyPath: Path?)
+
+    // safe goal
+    // link is safe, get closer to enemy
+    // link is not safe, still take the same route to get closest to the enemy
+    // link is not safe, route to any unsafe goal, and if there are no goals, pick route that gets closest to an ememy
+    // otherwise route towards the center of the screen or random or stand still
     fun breadthFirstSearch(
         start: FramePoint,
         targets: List<FramePoint> = emptyList(),
         maxDepth: Int = 5000,
         safeFirst: Boolean = true,
     ): List<Path> {
+        val safeRun = breadthFirstSearchRun(start, targets, maxDepth, safeFirst)
+        return when {
+            safeRun.path.isNotEmpty() -> {
+                d { " Path type --> SafePath"}
+                RouteTimings.set(RouteTimings.BFS_MODE, if (safeFirst) RouteTimings.MODE_SAFE_GOAL else RouteTimings.MODE_RELAXED_GOAL)
+                safeRun.path
+            }
+            safeRun.closestToEnemyPath == null -> when {
+                safeFirst -> {
+                    d { " Path type --> No safe paths retry"}
+                    breadthFirstSearch(start, targets, maxDepth, safeFirst = false)
+                }
+                else -> {
+                    d { " Path type --> No paths at all"}
+                    RouteTimings.set(RouteTimings.BFS_MODE, RouteTimings.MODE_NOTHING)
+                    emptyList()
+                }
+            }
+            else -> {
+                d { " Path type --> No goal take closest path"}
+                RouteTimings.set(RouteTimings.BFS_MODE, if (safeFirst) RouteTimings.MODE_SAFE_CLOSEST else RouteTimings.MODE_RELAXED_CLOSEST)
+                listOf(safeRun.closestToEnemyPath)
+            }
+        }
+    }
+
+    fun breadthFirstSearchRun(
+        start: FramePoint,
+        targets: List<FramePoint> = emptyList(),
+        maxDepth: Int = 5000,
+        safeFirst: Boolean = true,
+    ): PathResult {
         val queue = PriorityQueue<SearchNode>( compareBy { it.cost })
         val visited = TreeSet(framePointComparator)
         val foundPaths = mutableListOf<FoundPath>()
         val defaultFoundSafe = !safeFirst
+        var closestSafeRoute: FoundPath? = null
 
         queue.offer(SearchNode(start, listOf(start), 0, foundSafe = defaultFoundSafe, cost = 0))
         
@@ -145,10 +186,6 @@ class BreadthFirstSearch(
             
             if (current.depth > maxDepth) continue
 
-            // find a safe route first!!
-            // could say that it MUST find a route to safety first, then start looking for goals
-            // so run this twice, once to find routes to safe starting points, then route to goals
-
             // maybe just do limited path length
             // then pick safest
             // generally going towards safety is going to help keep link alive
@@ -162,7 +199,6 @@ class BreadthFirstSearch(
 
             if (current.foundSafe && goalChecker.isGoal(current.point, true, current.depth)) {
                 // Ensure the final path includes the current point (last visited point)
-                //                val completePath = if (current.path.last().equalsAndDirection(current.point)) {
                 val completePath = if (current.path.last() == current.point) {
                     current.path
                 } else {
@@ -181,14 +217,19 @@ class BreadthFirstSearch(
             iterations++
             visited.add(current.point)
 
+            if (targets.isNotEmpty() && (!safeFirst || current.foundSafe)) {
+                val close = targets.minOf { it.distTo(current.point) }
+                if (closestSafeRoute == null || (close < closestSafeRoute.cost)) {
+                    closestSafeRoute = FoundPath(current.path, close)
+                }
+            }
+
             val from = current.path.getOrNull(current.path.size - 2)
 
-//            val ONLY_SAFE = !isSafe(current.point)
-//            d(DEBUG_B) { "ONLY_SAFE $ONLY_SAFE" }
             val neighbors = neighborFinder.neighbors(
                 current.point, 
                 from = from
-            )//.filter { !ONLY_SAFE || isSafe(it) }
+            )
             if (DEBUG_B) {
                 d { "Neighbors of ${current.point} from ${from}: $neighbors" }
             }
@@ -197,7 +238,7 @@ class BreadthFirstSearch(
                 val depth = current.depth + 1
                 val costFAt = neighborFinder.costs.costAt(depth)
 
-                val safe = costFAt.isSafe(neighbor)
+                val safe = !safeFirst || costFAt.isSafe(neighbor)
                 val shouldExplore = if (current.foundSafe) safe else true
                 val newFoundSafe = current.foundSafe || safe
 
@@ -206,12 +247,6 @@ class BreadthFirstSearch(
                         direction = current.point.dirTo(neighbor)
                     )
 
-                    // add turning cost?, it's better to keep going straight, actually no since
-                    // turning is a way around running away from enemies
-//                    val arriveDir = neighbor.direction ?: current.point.dirTo(neighbor)
-//                    val turning = current.point.direction != null && current.point.direction != arriveDir
-//                    val cost = neighborFinder.costF.get(neighbor) + if (turning) TURN_COST else 0
-//                    val cost = neighborFinder.costF.get(neighbor)
                     val cost = costFAt.get(neighbor)
                     d(DEBUG_B) { "  $neighbor: $cost to $newPath" }
 
@@ -240,17 +275,12 @@ class BreadthFirstSearch(
             }
         }
 
-        if (foundPaths.isEmpty() && safeFirst) {
-            d(DEBUG_B) { "No safe route try to find unsafe" }
-            return breadthFirstSearch(start, targets, maxDepth, false)
-        }
-
         d { "BFS sort by size" }
-        return sortByCostThenSize(foundPaths)
+        return PathResult(sortByCostThenSize(foundPaths), closestSafeRoute?.path)
         .also {
             if (DEBUG_B) {
                 d { "BFS sorted" }
-                for (path in it) {
+                for (path in it.path) {
                     val dist = path.countDistance(targets)
                     d { "BFS sorted path: ${path.size} $path $dist"}
                 }
