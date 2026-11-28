@@ -73,7 +73,6 @@ class GridCustomizer(
             setEnemyCostsByIntersect(costsF, param.enemies, param.projectiles, progress)
             costs.add(costsF)
         }
-        costs.add(base)
         return CostFSequence(costs)
     }
 
