@@ -136,7 +136,7 @@ class ZStar(
         // only for bfs
         val sequence = RouteTimings.time(RouteTimings.GRIDS) { customizer.progressedGrids(param) }
         costsF = sequence.costAt(0)
-        neighborFinder.costF = sequence.costAt(0)
+        neighborFinder.costF = costsF
         neighborFinder.costs = sequence
     }
 

@@ -1,5 +1,6 @@
 package bot.plan.action.routeto
 
+import util.RouteTimings
 import bot.plan.action.AttackActionBlockDecider
 import bot.plan.action.AttackActionDecider
 import bot.plan.action.AttackLongActionDecider
@@ -56,6 +57,10 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
         }
         val shouldShortAttack by lazy { canAttack && inRangeOf.isAttack }
         val shouldFace by lazy { canAttack && inRangeOf.isDirection }
+
+        if (RouteTimings.enabled && !safeToAttack && preparation.canAttack && inRangeOf.isAttack) {
+            RouteTimings.count(RouteTimings.SAFE_TO_ATTACK_BLOCKED)
+        }
 
         return when {
             shouldLongAttack -> {

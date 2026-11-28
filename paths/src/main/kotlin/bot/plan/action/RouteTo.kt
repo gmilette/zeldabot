@@ -216,6 +216,18 @@ class RouteTo(val params: Param = Param()) {
         } else {
             RouteTimings.time(RouteTimings.ROUTE) { mapCell.zstar.route(paramZ) }
         }
+        if (RouteTimings.enabled) {
+            val nearest = state.aliveEnemies.minByOrNull { it.point.distTo(linkPt) }
+            RouteTimings.note(RouteTimings.FRAME, state.frameState.currentFrame)
+            RouteTimings.note(RouteTimings.LINK_X, linkPt.x)
+            RouteTimings.note(RouteTimings.LINK_Y, linkPt.y)
+            RouteTimings.note(RouteTimings.LINK_DIR, state.frameState.link.dir)
+            if (nearest != null) {
+                RouteTimings.note(RouteTimings.NEAREST_DIST, nearest.point.distTo(linkPt))
+                RouteTimings.note(RouteTimings.NEAREST_TYPE, nearest.typeByte)
+                RouteTimings.note(RouteTimings.NEAREST_FRONT_OK, nearest.canAttackFront(state.frameState.level))
+            }
+        }
         RouteTimings.end(
             mapLoc = state.frameState.mapLoc,
             algorithm = if (param.breadthFirst) "bfs" else "astar",
