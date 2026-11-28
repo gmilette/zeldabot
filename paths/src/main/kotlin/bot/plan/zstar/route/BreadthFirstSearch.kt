@@ -32,6 +32,9 @@ class CachingGoalChecker(
     data class GoalAt(val point: FramePoint, val frames: Int)
     private val cache = TreeMap<GoalAt, Boolean>(framePointFramesComparator)
 
+    fun isGoalUncounted(framePoint: FramePoint, isSafe: Boolean, framesProgressed: Int): Boolean =
+        cache.getOrPut(GoalAt(framePoint, framesProgressed)) { isGoalCheck(framePoint, isSafe, framesProgressed) }
+
     fun isGoal(framePoint: FramePoint, isSafe: Boolean, framesProgressed: Int): Boolean {
         RouteTimings.count(RouteTimings.GOAL_CALLS)
         return cache.getOrPut(GoalAt(framePoint, framesProgressed)) {
@@ -49,7 +52,7 @@ class BreadthFirstSearch(
     private val goalChecker = CachingGoalChecker(isGoal)
 
     companion object {
-        val MAX_PATHS = 3
+        const val MAX_PATHS = 3
         val framePointComparator: Comparator<FramePoint> = compareBy({ it.x }, { it.y }, { it.direction?.ordinal ?: -1 })
     }
 
@@ -57,32 +60,8 @@ class BreadthFirstSearch(
         return foundPaths.sortedWith(compareBy({ it.cost }, { it.path.size })).map { it.path }
     }
 
-    private fun sortPathsByBestFirst(foundPaths: List<List<FramePoint>>): List<List<FramePoint>> {
-        return foundPaths.sortedWith(
-            compareBy<List<FramePoint>> { countUnsafe(it) }
-                .thenBy { it.size }
-        )
-    }
-
-    private fun sortPathsByBestFirstDist(foundPaths: List<List<FramePoint>>, enemies: List<FramePoint>): List<List<FramePoint>> {
-        return foundPaths.sortedWith(
-            compareBy<List<FramePoint>> { countUnsafe(it) }
-                .thenByDescending { it.countDistance(enemies) }
-        )
-    }
-
     private fun List<FramePoint>.countDistance(enemies: List<FramePoint>): Int {
         val sum: Int = sumOf { it.distTo(enemies) }
-        return sum
-    }
-
-    private fun countSafe(path: List<FramePoint>): Double {
-        val sum: Double = path.sumOf { if (neighborFinder.isSafe(it)) 1.0 else 0.0 }
-        return sum
-    }
-
-    private fun countUnsafe(path: List<FramePoint>): Double {
-        val sum: Double = path.sumOf { if (neighborFinder.isSafe(it)) 0.0 else 1.0 }
         return sum
     }
 
@@ -94,24 +73,6 @@ class BreadthFirstSearch(
     fun isTheGoal(point: FramePoint, framesProgressed: Int): Boolean {
         d { " goal from $point}"}
         return goalChecker.isGoal(point, true, framesProgressed)
-    }
-
-    private fun isSafe(point: FramePoint): Boolean {
-        return neighborFinder.isSafe(point)
-    }
-
-    // this should return an action not a point
-
-    // for each step in the breadth first search, move the enemies closer to link
-    // regardless if the enemy is moving in the direction as link, just assume it's going
-    // to do the worst thing
-    // if I know the direction the enemy is facing, then be smart.
-    // some enemies only travel on the highways
-    /**
-     * @param time how long to progress enemy
-     */
-    private fun progressEnemies(speed: Int = 1, time: Int) {
-        // for now, only progress projectiles, how fast do they go? let's say 1 pixel per frame?
     }
 
     data class FoundPath(val path: List<FramePoint>, val cost: Int)
@@ -167,13 +128,14 @@ class BreadthFirstSearch(
         val foundPaths = mutableListOf<FoundPath>()
         val defaultFoundSafe = !safeFirst
         var closestSafeRoute: FoundPath? = null
+        val rejectedUnsafe = mutableListOf<Pair<FramePoint, Int>>()
 
         queue.offer(SearchNode(start, listOf(start), 0, foundSafe = defaultFoundSafe, cost = 0))
-        
+
         var iterations = 0
         while (queue.isNotEmpty() && iterations < MAX_ITER && foundPaths.size < MAX_PATHS) {
             val current = queue.poll()
-            
+
             if (DEBUG_B) {
                 d { "$iterations: exploring ${current.point} at depth ${current.depth} queue: ${queue.size}" }
                 for (node in queue) {
@@ -183,7 +145,7 @@ class BreadthFirstSearch(
                     d { "currentNode: $current" }
                 }
             }
-            
+
             if (current.depth > maxDepth) continue
 
             // maybe just do limited path length
@@ -204,7 +166,7 @@ class BreadthFirstSearch(
                 } else {
                     current.path + current.point
                 }
-                
+
                 foundPaths.add(FoundPath(completePath, cost = current.cost))
                 if (DEBUG_B) {
                     d { "Found goal path: $completePath" }
@@ -212,7 +174,7 @@ class BreadthFirstSearch(
                 visited.add(current.point)
                 continue
             }
-            
+
             if (current.point in visited) continue
             iterations++
             visited.add(current.point)
@@ -227,7 +189,7 @@ class BreadthFirstSearch(
             val from = current.path.getOrNull(current.path.size - 2)
 
             val neighbors = neighborFinder.neighbors(
-                current.point, 
+                current.point,
                 from = from
             )
             if (DEBUG_B) {
@@ -260,12 +222,24 @@ class BreadthFirstSearch(
                         )
                     )
                 } else {
+                    if (RouteTimings.enabled) {
+                        rejectedUnsafe.add(neighbor.copy(direction = current.point.dirTo(neighbor)) to depth)
+                    }
                     d { " do not explore "}
                 }
             }
         }
-        
+
         RouteTimings.count(RouteTimings.BFS_ITERATIONS, iterations)
+
+        if (RouteTimings.enabled && safeFirst && foundPaths.isEmpty()) {
+            RouteTimings.time(RouteTimings.DIAG) {
+                val unsafeGoals = rejectedUnsafe
+                    .distinctBy { (point, depth) -> listOf(point.x, point.y, point.direction, depth) }
+                    .count { (point, depth) -> goalChecker.isGoalUncounted(point, true, depth) }
+                RouteTimings.set(RouteTimings.UNSAFE_GOALS, unsafeGoals)
+            }
+        }
 
         if (DEBUG_B) {
             d { "BFS completed: found ${foundPaths.size} paths in $iterations iterations" }
