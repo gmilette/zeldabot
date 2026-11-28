@@ -64,7 +64,7 @@ class GridCustomizer(
         return costsF
     }
 
-    fun progressedGrids(param: ZRouteParam, maxProgressionFrames: Int = MapConstants.twoGrid): CostFSequence {
+    fun progressedGrids(param: ZRouteParam, maxProgressionFrames: Int = MapConstants.threeGrid): CostFSequence {
         val costs = mutableListOf<CostMap>()
         val base = initialMap.copy()
         setForceHighCost(base, param.rParam.forceHighCost)
