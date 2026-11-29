@@ -1,5 +1,6 @@
 package bot.state
 
+import bot.plan.zstar.PassableMap
 import bot.state.MovementPrediction.SwingMotionTable.PrecomputedSwingMotions
 import bot.state.map.pointModifier
 import bot.state.oam.EnemyObjectTypes
@@ -20,6 +21,28 @@ object MovementPrediction {
 
     fun progress(agents: List<Agent>, progress: Int): List<Agent> =
         agents.map { progress(it, progress) }
+
+    fun progressUntilPassable(agent: Agent, progress: Int, passableMap: PassableMap): Agent {
+        if (progress == 0) return agent
+        val direction = agent.point.direction ?: return agent
+        val movement = movement(agent, progress)
+        val modifier = if (agent.state == EnemyState.Projectile) {
+            agent.moving.pointModifier(movement)
+        } else {
+            direction.pointModifier(movement)
+        }
+        val movedPoint = modifier(agent.point)
+        return if (passableMap.get(movedPoint)) {
+            agent.copy(point = movedPoint)
+        } else {
+            // Needs work
+            var farthestPoint = agent.point
+            while (passableMap.get(farthestPoint)) {
+                farthestPoint = modifier(farthestPoint)
+            }
+            agent.copy(point = farthestPoint)
+        }
+    }
 
     fun progress(agent: Agent, progress: Int): Agent {
         if (progress == 0) return agent
