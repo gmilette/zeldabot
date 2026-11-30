@@ -6,6 +6,7 @@ import bot.state.map.destination.ZeldaItem
 import bot.state.map.destination.zeldaItemsRequired
 import nintaco.api.API
 import nintaco.api.ApiSource
+import util.Geom
 import util.d
 
 data class FrameState(
@@ -20,6 +21,8 @@ data class FrameState(
     val ladder: Agent?,
     val inventory: Inventory,
 ) {
+    val linkRect: Geom.Rectangle = link.point.toRect()
+
     val trigger by lazy { SecretTriggeredDetector(api, mapLoc) }
     val whistle by lazy { WhistleCalculator(api) }
     val likelike by lazy { LikeLikeLogic(api) }

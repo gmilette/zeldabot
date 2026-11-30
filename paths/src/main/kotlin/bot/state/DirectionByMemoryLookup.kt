@@ -56,11 +56,14 @@ class DirectionByMemoryLookup(
 
         val info = mutableListOf<PointAndDamage>()
         for (i in x.indices) {
+            val typeVal = types[i]
+            // ignore type 0 since it could be a dead enemy
+            if (typeVal == 0) continue
+
             val pt = FramePoint(x[i], y[i] - MapConstants.yAdjust, mapDir(dirs[i]))
             val moveDirection = Direction.fromBitmaskWithDiagonal(dirs[i])
             val damage = damaged[i]
             val hpVal = hp[i]
-            val typeVal = types[i]
             val stunned = stunned[i]
             val subPixel = api.readCPU(Addresses.subPixel + 1 + i)
             val qSpeed = api.readCPU(Addresses.objQSpeedFrac + 1 + i)

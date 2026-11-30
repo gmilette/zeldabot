@@ -14,6 +14,7 @@ import nintaco.api.API
 import nintaco.api.ApiSource
 import nintaco.api.Colors
 import nintaco.api.GamepadButtons
+import util.BlockLog
 import util.CostMap
 import util.LoggerOverride
 import util.RunOnceLambda
@@ -225,6 +226,7 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
         }
 
         val nextGamePad = plan.next(frameStateUpdater.state)
+        BlockLog.frame(frameStateUpdater.state, nextGamePad)
 
         frameStateUpdater.updateDecision(nextGamePad)
 

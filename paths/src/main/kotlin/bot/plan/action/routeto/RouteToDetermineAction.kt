@@ -11,6 +11,7 @@ import bot.state.*
 import bot.state.map.Direction
 import bot.state.map.MapConstants
 import bot.state.map.toGamePad
+import util.BlockLog
 import util.d
 import util.ZRandom
 
@@ -105,10 +106,11 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
 
         val attackableAgents by lazy { preparation.attackable(linkDir) }
         val blockReflex: GamePad? = if (param.allowBlock && preparation.params.whatToAvoid != WhatToAvoid.JustEnemies) {
-            AttackActionBlockDecider.blockReflex(state)
+            AttackActionBlockDecider.blockReflex(state, enemies.filter { it.state == EnemyState.Alive })
         } else {
             null
         }
+        BlockLog.noteReflex(param.allowBlock, preparation.params.whatToAvoid.name, blockReflex)
         val safeToAttack = AttackActionBlockDecider.safeToAttack(link, enemies)
 
         // check if link intersects any enemies or dangerzones..?

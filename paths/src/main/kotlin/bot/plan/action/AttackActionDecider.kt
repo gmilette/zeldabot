@@ -124,36 +124,6 @@ object AttackActionDecider {
         }
     }
 
-    fun shouldDodgeDepending(state: MapLocationState): GamePad {
-        // if it is ball projectile, going diagonal dodge all directions
-        // if it is normal one-direction monster and that monster is facing link and in front of, retreat
-        // if it is blockable one-direction projectile, and not facing it, face it (like an arrow)
-        // if you have magic shield, you can block more
-        // fast monster: attack at 2+ out
-        return GamePad.None
-    }
-
-    fun shouldDodge(state: MapLocationState): GamePad {
-        val link = state.link
-        // if it is a small projectile, then we only need to avoid a half grid
-        val enemies = state.aliveEnemies.map { it.point }.filter { it.isInGrid(link, dodgeBuffer) }
-        if (enemies.isEmpty()) return GamePad.None
-
-        // but some directions you cannot move in! depending on what the previous
-        // movement was
-        val dirTo = directionToDir(state.previousLocation, link)
-        val validDirs = validDir(dirTo, state.previousLocation)
-
-        val preferredDirection = Direction.values().filter { validDirs.contains(it) }.maxBy { dir ->
-            val moved = dir.pointModifier()(link)
-            val sum = enemies.sumOf { it.distToSquare(moved) }
-            d { " dodge $dir -> $sum enemies = ${enemies.size}" }
-            sum
-        }
-        d { " dodge $preferredDirection from ${state.previousMove}" }
-        return preferredDirection.toGamePad()
-    }
-
     private fun validDir(dir: Direction, from: FramePoint): List<Direction> {
         val all = Direction.entries
 
@@ -178,30 +148,6 @@ object AttackActionDecider {
 
             Direction.None -> all
         }
-    }
-
-    private fun directionToDir(from: FramePoint, to: FramePoint): Direction {
-        return NavUtil.directionToDir(from, to)
-    }
-
-    // throw b randomly
-    fun shouldThrowProjectile() {
-        // if have a projectile
-        // if boomerang enabled, throw it at loot
-        // if full health
-        // if lined up vertical or horiz, and facing
-    }
-
-    // if link is facing the right direction to hit this target
-    fun shouldAttack(
-        state: MapLocationState,
-        target: FramePoint
-    ): Boolean {
-        // untested
-        val dir = state.frameState.link.dir
-        val swords = swordRectangles(state.link)
-        val enemy = target.toRect()
-        return swords[dir]?.intersect(enemy) ?: false
     }
 
     fun inStrikingRange(from: FramePoint, enemies: List<FramePoint>): Boolean {
@@ -362,8 +308,6 @@ object AttackActionDecider {
             }
             d(DEBUG) { " doesnt intersect, evade" }
             return null // try null, maybe link will move towards enemy then
-            // otherwise he just sits there, doesn't actually move
-//            return GamePad.None
         }
     }
 

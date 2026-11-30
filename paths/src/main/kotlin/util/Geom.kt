@@ -26,6 +26,12 @@ object Geom {
             return abs(sqrt(dx * dx + dy * dy))
         }
 
+        fun gapTo(other: Rectangle): Int {
+            val gx = max(0, max(other.topLeft.x - bottomRight.x, topLeft.x - other.bottomRight.x) - 1)
+            val gy = max(0, max(other.topLeft.y - bottomRight.y, topLeft.y - other.bottomRight.y) - 1)
+            return max(gx, gy)
+        }
+
         fun pointInside(other: FramePoint): Boolean {
             return valueInRange(other.x, topLeft.x, topLeft.x + width) && valueInRange(other.y, topLeft.y, topLeft.y + width)
         }

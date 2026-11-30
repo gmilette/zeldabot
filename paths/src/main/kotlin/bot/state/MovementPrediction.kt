@@ -5,6 +5,7 @@ import bot.state.MovementPrediction.SwingMotionTable.PrecomputedSwingMotions
 import bot.state.map.pointModifier
 import bot.state.oam.EnemyObjectTypes
 import util.d
+import kotlin.math.roundToInt
 
 object MovementPrediction {
     const val FRAMES_BEFORE_HIT_WINDOW = 5
@@ -166,6 +167,11 @@ object MovementPrediction {
 
         object PrecomputedSwingMotions {
             val all = listOf(
+                EnemySwingMotion(0x54, "Unused shot",          0xE0, 3.5, 17..18, 49..49),
+                EnemySwingMotion(0x57, "Sword beam",           0xC0, 3.0, 15..15, 42..42),
+                EnemySwingMotion(0x58, "Blue Wizzrobe shot",   0xC0, 3.0, 15..15, 42..42),
+                EnemySwingMotion(0x59, "Red Wizzrobe shot",    0xC0, 3.0, 15..15, 42..42),
+                EnemySwingMotion(0x5A, "Unused shot",          0xC0, 3.0, 15..15, 42..42),
                 EnemySwingMotion(0x01, "Blue Lynel",             0x20, 0.5, 2..3, 7..7),
                 EnemySwingMotion(0x02, "Red Lynel",              0x20, 0.5, 2..3, 7..7),
                 EnemySwingMotion(0x03, "Blue Moblin",            0x20, 0.5, 2..3, 7..7),
@@ -208,6 +214,11 @@ object MovementPrediction {
         }
 
         private val speeds = listOf(
+            EnemySpeed(0x54, "Unused shot", 0xE0),
+            EnemySpeed(0x57, "Sword beam", 0xC0),
+            EnemySpeed(0x58, "Blue Wizzrobe shot", 0xC0),
+            EnemySpeed(0x59, "Red Wizzrobe shot", 0xC0),
+            EnemySpeed(0x5A, "Unused shot", 0xC0),
             EnemySpeed(0x01, "Blue Lynel", 0x20),
             EnemySpeed(0x02, "Red Lynel", 0x20),
             EnemySpeed(0x03, "Blue Moblin", 0x20),

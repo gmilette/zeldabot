@@ -3,29 +3,65 @@ package bot.plan.action
 import bot.state.*
 import bot.state.map.*
 import bot.state.oam.ProjectileDirectionLookup
+import util.BlockLog
+import util.Geom
 import util.d
+import kotlin.math.abs
 
 object AttackActionBlockDecider {
     private val DEBUG = false
+    private const val DODGE_MARGIN_FRAMES = 4
+    private const val DEFAULT_ENEMY_PX_PER_FRAME = 0.5
+    private const val REFLEX_HORIZON_FRAMES = 10
+    private const val DIAGONAL = 0.7071
+
     /**
      * return null if no action should be taken
      */
-    fun blockReflex(state: MapLocationState): GamePad? {
+    fun blockReflex(state: MapLocationState, enemies: List<Agent>): GamePad? {
         val hasMagicShield = state.frameState.inventory.inventoryItems.hasMagicShield
         val blockableProjectiles = state.projectiles.filter { blockable(hasMagicShield, it) }
+        val nearestEnemy = enemies.minByOrNull { it.point.distTo(state.link) }
+        val framesUntilHit = if (nearestEnemy == null) {
+            Integer.MAX_VALUE
+        } else {
+            framesUntilEnemyContact(enemies, state.frameState.linkRect)
+        }
         for (projectile in blockableProjectiles) {
-            val reflexAction = if (ProjectileDirectionLookup.hasKnownDirection(projectile.tileAttrib)) {
-                check(state.frameState.link, projectile)
-            } else {
-                // we don't know which direction this is traveling, check all the directions it could be
-                d(DEBUG) { " check all dir ${state.frameState.link.point.distTo(projectile.point)}"}
-                checkAllDirections(state.frameState.link, projectile)
-            }
+            val reflexAction = checkByMovement(state.frameState.link, projectile, framesUntilHit)
             if (reflexAction != null) {
+                BlockLog.noteTrigger(projectile.slot, ProjectileDirectionLookup.hasKnownDirection(projectile.tileAttrib))
                 return reflexAction
             }
         }
         return null
+    }
+
+    private fun framesUntilEnemyContact(enemies: List<Agent>, linkRect: Geom.Rectangle): Int =
+        enemies.minOfOrNull { enemy ->
+            val speed = MovementPrediction.SwingMotionTable.PrecomputedSwingMotions.byType[enemy.type]?.pxPerFrame ?: DEFAULT_ENEMY_PX_PER_FRAME
+            (linkRect.gapTo(enemy.point.toRect()) / speed).toInt()
+        } ?: Int.MAX_VALUE
+
+    private fun checkByMovement(link: Agent, projectile: Agent, framesUntilHitByEnemy: Int): GamePad? {
+        val linkRect = link.point.toRect()
+        val framesUntilProjectileImpactsLink = framesUntilProjectileContact(projectile, linkRect) ?: return null
+
+        // it's going to hit us!
+        // but maybe so is an enemy
+        if (framesUntilHitByEnemy <= framesUntilProjectileImpactsLink + DODGE_MARGIN_FRAMES) {
+            d(DEBUG) { "Block reflex M: about to get hit by an enemy"}
+            return null
+        }
+        d(DEBUG) { "Block reflex M: about to get hit by ${projectile.point} moving ${projectile.dir}"}
+        val facingProjectileDirection = faceFor(projectile.moving, projectile.point, link.point)
+        return if (link.dir == facingProjectileDirection) {
+            d(DEBUG) { "Block reflex M: wait and block"}
+            GamePad.None
+        } else {
+            d(DEBUG) { "Block reflex M: face $facingProjectileDirection"}
+            facingProjectileDirection.toGamePad()
+        }
     }
 
     private fun blockable(magicShield: Boolean, projectile: Agent) =
@@ -62,54 +98,31 @@ object AttackActionBlockDecider {
         return !projectileTarget.intersect(link.toRect())
     }
 
-    private fun check(link: Agent, projectile: Agent): GamePad? {
-        if (projectile.dir == Direction.None) return null
-
-        val modifier = projectile.dir.pointModifier(MapConstants.halfGrid)
-        val projectileTarget = modifier(projectile.point).toRect()
-        val facingProjectileDirection = projectile.dir.opposite()
-
-        if (!projectileTarget.intersect(link.point.toRect())) {
-            return null
+    private fun framesUntilProjectileContact(projectile: Agent, linkRect: Geom.Rectangle): Int? {
+        if (projectile.moving == MovingDirection.UnknownOrStationary) return null
+        val speed = MovementPrediction.SwingMotionTable.PrecomputedSwingMotions.byType[projectile.type]?.pxPerFrame ?: return null
+        val (sx, sy) = when (val m = projectile.moving) {
+            is MovingDirection.Diagonal -> m.slope.x * DIAGONAL to m.slope.y * DIAGONAL
+            else -> m.slope.x.toDouble() to m.slope.y.toDouble()
         }
-
-        // it's going to hit us!
-        d(DEBUG) { "Block reflex: about to get hit by ${projectile.point} moving ${projectile.dir}"}
-        return if (link.dir == facingProjectileDirection) {
-            d(DEBUG) { "Block reflex: wait and block"}
-            GamePad.None
-        } else {
-            d(DEBUG) { "Block reflex: face $facingProjectileDirection"}
-            facingProjectileDirection.toGamePad()
+        for (frame in 0..REFLEX_HORIZON_FRAMES) {
+            val p = FramePoint(
+                projectile.point.x + (sx * speed * frame).toInt(),
+                projectile.point.y + (sy * speed * frame).toInt()
+            )
+            if (p.toRect().intersect(linkRect)) return frame
         }
-    }
-
-    private fun checkAllDirections(link: Agent, projectile: Agent): GamePad? {
-        val allDirs = Direction.all
-
-        for (dir in allDirs) {
-            val modifier = dir.pointModifier(MapConstants.halfGrid)
-            val projectileTarget = modifier(projectile.point).toRect()
-            val facingProjectileDirection = dir.opposite()
-
-            // todo
-            // if it is inside two more directions pick the closest one
-            if (projectileTarget.intersect(link.point.toRect())) {
-                // it's going to hit us!
-                d(DEBUG) { "Block reflex: about to get hit by ${projectile.point}" }
-                return if (link.dir == facingProjectileDirection) {
-                    d(DEBUG) { "Block reflex: wait and block" }
-                    GamePad.None
-                } else {
-                    d(DEBUG) { "Block reflex: face $facingProjectileDirection" }
-                    facingProjectileDirection.toGamePad()
-                }
-            } else {
-                d(DEBUG) { "Block reflex: not in direction $dir"}
-            }
-        }
-
         return null
     }
 
+    private fun faceFor(moving: MovingDirection, projectile: FramePoint, link: FramePoint): Direction =
+        when (moving) {
+            is MovingDirection.Diagonal -> {
+                val dx = projectile.x - link.x
+                val dy = projectile.y - link.y
+                if (abs(dx) >= abs(dy)) (if (moving.slope.x > 0) Direction.Left else Direction.Right)
+                else (if (moving.slope.y > 0) Direction.Up else Direction.Down)
+            }
+            else -> moving.toDirection().opposite()
+        }
 }

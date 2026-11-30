@@ -3,18 +3,18 @@ package bot.state.map
 import bot.state.FramePoint
 import bot.state.relativeTo
 
-sealed class MovingDirection {
-    sealed class Diagonal(val slope: FramePoint): MovingDirection() {
+sealed class MovingDirection(val slope: FramePoint) {
+    sealed class Diagonal(slope: FramePoint): MovingDirection(slope) {
         object UpRight: Diagonal(FramePoint(1, -1))
         object UpLeft: Diagonal(FramePoint(-1, -1))
         object DownRight: Diagonal(FramePoint(1, 1))
         object DownLeft: Diagonal(FramePoint(-1, 1))
     }
-    object Left: MovingDirection()
-    object Right: MovingDirection()
-    object Up: MovingDirection()
-    object Down: MovingDirection()
-    object UnknownOrStationary: MovingDirection()
+    object Left: MovingDirection(FramePoint(-1, 0))
+    object Right: MovingDirection(FramePoint(1, 0))
+    object Up: MovingDirection(FramePoint(0, -1))
+    object Down: MovingDirection(FramePoint(0, 1))
+    object UnknownOrStationary: MovingDirection(FramePoint(0, 0))
 
     companion object {
         fun from(dir: Direction): MovingDirection =
