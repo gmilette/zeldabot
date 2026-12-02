@@ -76,10 +76,13 @@ class KillAll(
     private fun killedAllEnemies(state: MapLocationState): Boolean {
         // unkillable should be zora and sun even though you can kill zora
         val numBubbles = state.frameState.enemies.filter { it.tile == sun2 || it.tile == sun1 }.size
-        val allDeadByCount by lazy { state.frameState.enemiesLeftCalculator.allEnemiesDead(numberLeftToBeDead + numBubbles + centerEnemies(state)) }
-        val allDead = state.frameState.enemiesLeftCalculator.allDead || allDeadByCount
+        val tolerance = numberLeftToBeDead + numBubbles + centerEnemies(state)
+        val allDead = state.frameState.enemiesLeftCalculator.allDead(level = state.frameState.level, tolerance = tolerance)
         if (allDead) {
             d { " ALL DEAD!"}
+        } else {
+            d { " NOT ALL DEAD! "}
+            state.frameState.logAliveEnemies()
         }
         return allDead
 //        return state.clearedWithMinIgnoreLoot(numberLeftToBeDead + centerEnemies(state))
@@ -91,7 +94,7 @@ class KillAll(
     override fun complete(state: MapLocationState): Boolean =
         (waitAfterAllKilled <= 0 && frameCount > 33 && killedAllEnemies(state)).also {
             val killedAll = killedAllEnemies(state)
-            d { " kill all complete $it ${state.numEnemies} or ${numberLeftToBeDead} cen ${centerEnemies(state)} killedAll=$killedAll $frameCount $waitAfterAllKilled" }
+            d { " kill all complete $it numEnemy=${state.numEnemies} or left=${numberLeftToBeDead} cen ${centerEnemies(state)} killedAll=$killedAll $frameCount waitAfter=$waitAfterAllKilled" }
 //            d { "result $it ${state.clearedWithMin(numberLeftToBeDead)} ct $frameCount wait $waitAfterAllKilled" }
 //            state.frameState.enemies.filter { it.state == EnemyState.Alive }.forEach {
 //                d { "enemy $it dist ${it.point.distTo(state.link)}" }
@@ -149,7 +152,7 @@ class KillAll(
                 GamePad.None // just wait
             } else {
                 // just wait a little in case a loot is going to appear
-                waitAfterAllKilled = 5
+//                waitAfterAllKilled = 5
                 val firstEnemyOrNull = aliveEnemies.firstOrNull()
                 if (firstEnemyOrNull == null) {
                     // added for the dragon, doesn't really work well

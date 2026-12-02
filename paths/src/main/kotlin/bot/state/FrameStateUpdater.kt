@@ -7,6 +7,7 @@ import bot.state.map.stats.MapStatsTracker
 import bot.state.movement.MovePredictor
 import bot.state.oam.OamStateReasoner
 import nintaco.api.API
+import util.SpritePositionLog
 import util.d
 
 class FrameStateUpdater(
@@ -76,6 +77,7 @@ class FrameStateUpdater(
         val oam = OamStateReasoner(isOverworld, api, mapStats, combine = combine, level, isGannon = isGannon)
         d { "create enemies" }
         val theEnemies = oam.agents()
+        SpritePositionLog.frame(api, currentFrame, level, mapLoc, oam.lookup.allSlots)
         d { "create enemies done" }
 
         val theUncombined = oam.tilesUncombined()

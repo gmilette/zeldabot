@@ -1,7 +1,8 @@
 package bot.state.oam
 
 object EnemyObjectTypes {
-    val alwaysHarmful = setOf(0x56) //, 0x5A)
+    val alwaysHarmful = setOf(0x56, 0x5A)
+    val blockableWithShield = setOf(0x55, 0x57, 0x58, 0x59)
     val blockableWithoutShield = setOf(0x53, 0x54, 0x5B, 0x5C)
 
     val unblockableFireball = 0x56
@@ -9,7 +10,9 @@ object EnemyObjectTypes {
     val projectileObjectTypeUnblockable = setOf(unblockableFireball, moldorm)
     val fireball = setOf(regularFireball, unblockableFireball)
 
-    fun isEnemy(type: Int): Boolean = type == moldorm
+    private val enemiesOnProjectileTiles = setOf(moldorm, zol, vire, likeLike, keeseBlue, keeseRed)
+
+    fun isEnemy(type: Int): Boolean = type in enemiesOnProjectileTiles
 
     /**
      * Gleeok 1–4 are the number of heads, in order.
@@ -153,7 +156,7 @@ object EnemyObjectTypes {
 
     val persons = setOf(person1, person2, person3, person4, person5, person6, personLifeOrMoney, person8)
 
-    val fireballs = setOf(fireball, fireballUnblockable)
+    val fireballs = setOf(regularFireball, fireballUnblockable)
     val monsterShots = setOf(flyingRock, monsterShot54, swordShot, monsterShot58, monsterShot59, monsterShot5A)
     val projectiles = monsterShots + fireballs + arrow + boomerang
 

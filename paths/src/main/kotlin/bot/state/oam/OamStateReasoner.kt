@@ -7,6 +7,7 @@ import bot.state.map.stats.MapStatsTracker
 import nintaco.api.API
 import nintaco.util.BitUtil
 import org.jheaps.annotations.VisibleForTesting
+import util.SpriteMatchLog
 import util.d
 import util.e
 
@@ -21,6 +22,12 @@ class OamStateReasoner(
     private val level: Int = 1,
     private val isGannon: Boolean = false
 ) {
+    companion object {
+        const val OBJECT_SPRITES_START = 0
+        const val SPRITE_COUNT = 64
+        const val HIDDEN_Y = 0xF8
+    }
+
     val lookup = DirectionByMemoryLookup(api)
     private val sprites: List<SpriteData>
     private var spritesUncombined: List<SpriteData> = emptyList()
@@ -61,7 +68,13 @@ class OamStateReasoner(
     private fun SpriteData.toAgent(): Agent {
         val tileAttribute = tile to attribute
 
-        val memory = lookup.closest(point) ?: return fromSpriteData().also { e { "EMPTY AGENT DETECTED, not memory at point $point" }}
+        val memory = lookup.closest(point)
+        if (tile in EnemyGroup.projectiles) {
+            SpriteMatchLog.note(this, memory, lookup.allSlots)
+        }
+        if (memory == null) {
+            return fromSpriteData().also { e { "EMPTY AGENT DETECTED, not memory at point $point" } }
+        }
 
         d(DEBUG) { "memory: $memory"}
         // currently testing this, possibly could use & or || to check that both agree
@@ -108,6 +121,7 @@ class OamStateReasoner(
 
     private fun calcBlockable(tile: Int, type: Int): Blockable =
         when {
+            type == EnemyObjectTypes.swordShot -> Blockable.WithMagicShield
             EnemyGroup.projectileUnblockable.contains(tile) || EnemyObjectTypes.projectileObjectTypeUnblockable.contains(type) -> Blockable.No
             EnemyGroup.projectileBlockable.contains(tile) -> Blockable.WithSmallShield
             EnemyGroup.projectileMagicShieldBlockable.contains(tile) -> Blockable.WithMagicShield
@@ -165,6 +179,8 @@ class OamStateReasoner(
             isOverworld && isLoot -> EnemyState.Loot
             isGannon && this.tile in EnemyGroup.triforceTiles -> EnemyState.Loot
             !isOverworld && isLoot -> EnemyState.Loot
+            // need to test this
+            type == EnemyObjectTypes.swordShot -> EnemyState.Projectile
             !isOverworld && EnemyObjectTypes.isEnemy(type) -> EnemyState.Alive
             isOverworld && isProjectile -> EnemyState.Projectile
             !isOverworld && isProjectileLevel -> EnemyState.Projectile
@@ -186,11 +202,31 @@ class OamStateReasoner(
         return BitUtil.getBit(x, bit) == 1
     }
 
-    private fun readOam(at: Int): SpriteData {
+    private fun readObjectSprites(): List<SpriteData> {
+        return (OBJECT_SPRITES_START until SPRITE_COUNT).mapNotNull { i ->
+            val base = 0x0200 + i * 4
+            val index = i
+            val y = api.readCPU(base) and 0xFF
+            val tile = api.readCPU(base + 1) and 0xFF
+            val attr = api.readCPU(base + 2) and 0xFF
+            val x = api.readCPU(base + 3) and 0xFF
+            if (y != HIDDEN_Y) {
+                readOam(index, x, y, tile, attr)
+            } else {
+                null
+            }
+        }
+    }
+
+    private fun readData(at: Int): SpriteData {
         val x = api.readOAM(at + 0x0003)
         val y = api.readOAM(at)
         val tile = api.readOAM(at + 0x0001)
         val attrib = api.readOAM(at + 0x0002)
+        return readOam(at / 4, x, y, tile, attrib)
+    }
+
+    private fun readOam(index: Int, x: Int, y: Int, tile: Int, attrib: Int): SpriteData {
 //        val tileAddress = if (ppu.isSpriteSize8x16()) (((tile and 1) shl 12)
 //                or ((tile and 0xFE) shl 4)) else (ppu.getSpritePatternTableAddress()
 //                or (tile shl 4))
@@ -203,14 +239,15 @@ class OamStateReasoner(
         val priority = getBitBool(attrib, 5)
         val xFlip = BitUtil.getBitBool(attrib, 6)
         val yFlip = BitUtil.getBitBool(attrib, 7)
-        return SpriteData(at / 4, FramePoint(x, y - MapConstants.yAdjust), tile, attrib,
+        return SpriteData(index, FramePoint(x, y - MapConstants.yAdjust), tile, attrib,
             priority = priority, xFlip = xFlip, yFlip = yFlip, color = color, combine = combine, isOverworld = isOverworld)
     }
 
     private fun readOam(): List<SpriteData> {
-        spritesRaw = (0..63).map {
-            readOam(0x0001 * (it * 4))
-        }
+//        spritesRaw = (0..63).map {
+//            readData(0x0001 * (it * 4))
+//        }
+        spritesRaw = readObjectSprites()
 
         setLadder(spritesRaw)
 
@@ -326,11 +363,11 @@ data class SpriteData(
 
     val isLoot = !hidden && (EnemyGroup.loot.contains(tile))
 
-    val isProjectile = !hidden && (EnemyGroup.projectiles.contains(tile) || EnemyGroup.projectiles.contains(tile))
+    val isProjectile = !hidden && (EnemyGroup.projectiles.contains(tile))
 
     fun toStringIsProj(): String {
         return if (isProjectile) {
-             " hidden $hidden enemyGroup: ${EnemyGroup.projectiles.contains(tile)}  pairs: ${EnemyGroup.projectiles.contains(tile)}"
+             " hidden $hidden enemyGroup: ${EnemyGroup.projectiles.contains(tile)}"
         } else {
             " Not projectile"
         }

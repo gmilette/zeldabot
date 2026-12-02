@@ -73,6 +73,7 @@ object BlockLog {
     }
 
     fun frame(state: MapLocationState, pad: GamePad) {
+        SpriteMatchLog.frame(state.frameState.currentFrame, state.frameState.level, state.frameState.mapLoc)
         if (!enabled || !DirectoryConstants.enableInfo) return
         val frameState = state.frameState
         val lifeDrop = if (state.previousHeart >= 0) state.previousHeart - frameState.life else 0.0

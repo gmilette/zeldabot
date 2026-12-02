@@ -23,7 +23,7 @@ import bot.state.map.level.LevelStartMapLoc
 import sequence.findpaths.Plan
 
 object ZeldaPlan {
-    private val DO_HARVEST: Boolean = false
+    private const val DO_HARVEST: Boolean = false
 
     fun makeMasterPlan(hyrule: Hyrule, mapData: MapCells, levelData: LevelMapCellsLookup): MasterPlan {
         val router = OverworldRouter(hyrule)
