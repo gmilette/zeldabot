@@ -96,6 +96,7 @@ object MovementPrediction {
     }
 
     fun Agent.predictPixels(timers: StunCycle, frames: Int): Int {
+        if (type in stationaryTypes) return 0
         val movingQSpeed = SwingMotionTable[type]?.qSpeed ?: speed
         val stoppedFrames = stoppedFrames(timers, frames)
         val moving = (frames - stoppedFrames).coerceIn(0, frames)
