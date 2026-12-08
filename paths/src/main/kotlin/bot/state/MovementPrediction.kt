@@ -57,10 +57,15 @@ object MovementPrediction {
         return agent.copy(point = movedPoint)
     }
 
+    private const val DEFAULT_PX_PER_FRAME = 0.5
+
+    private val stationaryTypes = setOf(EnemyObjectTypes.tektite1, EnemyObjectTypes.tektite2, EnemyObjectTypes.boulder)
+
     fun movement(agent: Agent?, frames: Int, cycle: StunCycle = StunCycleDetector.UNKNOWN): Int {
         val agent = agent ?: return frames
-        val movement = PrecomputedSwingMotions.byType[agent.type] ?: return frames
-        return (movement.pxPerFrame * frames.toDouble()).toInt()
+        if (agent.type in stationaryTypes) return 0
+        val pxPerFrame = PrecomputedSwingMotions.byType[agent.type]?.pxPerFrame ?: DEFAULT_PX_PER_FRAME
+        return (pxPerFrame * frames.toDouble()).toInt()
     }
 
     private val stunImmuneTypes = EnemyObjectTypes.stunImmune
