@@ -92,6 +92,8 @@ object RouteTimings {
         context[name] = value
     }
 
+    fun countOf(name: String): Int? = counts[name]
+
     fun set(name: String, value: Int) {
         if (!enabled) return
         counts[name] = value

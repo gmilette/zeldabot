@@ -1,5 +1,6 @@
 package bot
 
+import util.DecisionLog
 import bot.plan.ZeldaPlan
 import bot.plan.action.*
 import bot.plan.action.routeto.RoutePreparation.Companion.STUN_AGAIN
@@ -227,6 +228,7 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
 
         val nextGamePad = plan.next(frameStateUpdater.state)
         BlockLog.frame(frameStateUpdater.state, nextGamePad)
+        DecisionLog.frame(frameStateUpdater.state, nextGamePad)
 
         frameStateUpdater.updateDecision(nextGamePad)
 

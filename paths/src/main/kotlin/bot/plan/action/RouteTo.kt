@@ -1,5 +1,6 @@
 package bot.plan.action
 
+import util.DecisionLog
 import util.RouteTimings
 import bot.plan.action.RouteTo.RouteParam
 import bot.plan.action.routeto.PointMoveAction
@@ -254,6 +255,21 @@ class RouteTo(val params: Param = Param()) {
         }
         planCount = 0
         val pointDir = route?.decideDirection(linkPt, state.frameState.link.dir) ?: nextPoint1.direction
+        if (DecisionLog.enabled) {
+            DecisionLog.note(DecisionLog.BFS_MODE, RouteTimings.countOf(RouteTimings.BFS_MODE))
+            DecisionLog.note(DecisionLog.ITERATIONS, RouteTimings.countOf(RouteTimings.BFS_ITERATIONS))
+            DecisionLog.note(DecisionLog.PATH_SIZE, routePoints.size)
+            DecisionLog.note(DecisionLog.FIRST_STEP_X, nextPoint1.x)
+            DecisionLog.note(DecisionLog.FIRST_STEP_Y, nextPoint1.y)
+            DecisionLog.note(DecisionLog.FIRST_STEP_DIR, pointDir)
+            DecisionLog.note(DecisionLog.PATH_END_X, routePoints.lastOrNull()?.x)
+            DecisionLog.note(DecisionLog.PATH_END_Y, routePoints.lastOrNull()?.y)
+            val costs = mapCell.zstar.neighborFinder.costs
+            if (param.breadthFirst && costs.costs.isNotEmpty()) {
+                DecisionLog.note(DecisionLog.DANGER_HERE, costs.costAt(0).get(linkPt))
+                if (!nextPoint1.isZero) DecisionLog.note(DecisionLog.DANGER_FIRST_STEP, costs.costAt(1).get(nextPoint1))
+            }
+        }
         d { " next is $nextPoint1 of ${route?.numPoints ?: 0}" }
         return nextPoint1.copy(direction = pointDir)
     }

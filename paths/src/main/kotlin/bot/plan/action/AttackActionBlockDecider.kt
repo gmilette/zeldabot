@@ -1,5 +1,6 @@
 package bot.plan.action
 
+import util.DecisionLog
 import bot.state.*
 import bot.state.map.*
 import bot.state.oam.ProjectileDirectionLookup
@@ -49,7 +50,11 @@ object AttackActionBlockDecider {
 
         // it's going to hit us!
         // but maybe so is an enemy
+        DecisionLog.note(DecisionLog.REFLEX_SLOT, projectile.slot)
+        DecisionLog.note(DecisionLog.REFLEX_T, framesUntilProjectileImpactsLink)
+        DecisionLog.note(DecisionLog.REFLEX_E, framesUntilHitByEnemy)
         if (framesUntilHitByEnemy <= framesUntilProjectileImpactsLink + DODGE_MARGIN_FRAMES) {
+            DecisionLog.note(DecisionLog.REFLEX_SKIPPED, true)
             d(DEBUG) { "Block reflex M: about to get hit by an enemy"}
             return null
         }

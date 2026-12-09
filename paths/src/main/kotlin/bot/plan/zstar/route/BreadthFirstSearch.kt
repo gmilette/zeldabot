@@ -1,5 +1,6 @@
 package bot.plan.zstar.route
 
+import util.DecisionLog
 import bot.plan.action.distTo
 import bot.plan.zstar.NeighborFinder
 import bot.plan.zstar.ZStar.Companion.DEBUG_B
@@ -57,7 +58,17 @@ class BreadthFirstSearch(
     }
 
     private fun sortByCostThenSize(foundPaths: List<FoundPath>): List<List<FramePoint>> {
-        return foundPaths.sortedWith(compareBy({ it.cost }, { it.path.size })).map { it.path }
+        val sorted = foundPaths.sortedWith(compareBy({ it.cost }, { it.path.size }))
+        if (DecisionLog.enabled) {
+            DecisionLog.note(DecisionLog.PATH_COUNT, sorted.size)
+            DecisionLog.note(DecisionLog.BEST_COST, sorted.firstOrNull()?.cost)
+            sorted.getOrNull(1)?.let { second ->
+                DecisionLog.note(DecisionLog.SECOND_COST, second.cost)
+                DecisionLog.note(DecisionLog.SECOND_STEP_X, second.path.getOrNull(1)?.x)
+                DecisionLog.note(DecisionLog.SECOND_STEP_Y, second.path.getOrNull(1)?.y)
+            }
+        }
+        return sorted.map { it.path }
     }
 
     private fun List<FramePoint>.countDistance(enemies: List<FramePoint>): Int {

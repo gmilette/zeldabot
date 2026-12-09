@@ -89,34 +89,15 @@ class RouteExecution(val params: Param = Param()) {
             param,
             boomerangCt,
              theAttack.isAttacking(state),
-            stunCycle = state.frameState.stunCycle.stunCycle
+            attackCommitFrames = attackCommitFrames,
+            stunCycle = state.frameState.stunCycle.stunCycle,
         )
 
-        // rewrite this
-//        val attacking = theAttack.isAttacking(state)
-//        val commitAttack = attackCommitFrames > 0 && !attacking &&
-//            (action == PointMoveAction.Route || action is PointMoveAction.ForceAction)
-//        val chosen = if (commitAttack) PointMoveAction.ContinueAttack else action
-//        attackCommitFrames = when {
-//            chosen == PointMoveAction.ShortAttack || chosen == PointMoveAction.LongAttack -> ATTACK_COMMIT_FRAMES
-//            attacking -> 0
-//            else -> (attackCommitFrames - 1).coerceAtLeast(0)
-//        }
+        DecisionLog.note(DecisionLog.ACTION, action.javaClass.simpleName)
+        d { " Route Action -> Type is $action" }
 
-        attackCommitFrames = when {
-            action == PointMoveAction.ShortAttack || action == PointMoveAction.LongAttack -> ATTACK_COMMIT_FRAMES
-            action == PointMoveAction.ContinueAttack -> 0
-            else -> (attackCommitFrames - 1).coerceAtLeast(0)
-        }
-
-        val chosen = action
-
-        DecisionLog.note(DecisionLog.ACTION, chosen.javaClass.simpleName)
-        DecisionLog.note(DecisionLog.ATTACK_COMMITTED, commitAttack)
-        d { " Route Action -> Type is $chosen attacking=$attacking committed=$commitAttack" }
-
-        return when (chosen) {
-            is PointMoveAction.Block -> chosen.gamePad
+        return when (action) {
+            is PointMoveAction.Block -> action.gamePad
             PointMoveAction.Route -> {
                 attack.reset()
                 attackB.reset()
@@ -149,10 +130,12 @@ class RouteExecution(val params: Param = Param()) {
                 theAttack.nextStep(state)
             }
             PointMoveAction.ContinueAttack -> {
-                attackCommitFrames = 0
+                if (theAttack.isAttacking(state)) {
+                    attackCommitFrames = 0
+                }
                 theAttack.nextStep(state)
             }
-            is PointMoveAction.ForceAction -> chosen.gamePad
+            is PointMoveAction.ForceAction -> action.gamePad
         }
     }
 

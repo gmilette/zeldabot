@@ -1,19 +1,14 @@
 package bot.plan.action.routeto
 
-import util.RouteTimings
-import bot.plan.action.AttackActionBlockDecider
-import bot.plan.action.AttackActionDecider
-import bot.plan.action.AttackLongActionDecider
-import bot.plan.action.LadderActionDecider
-import bot.plan.action.RouteTo
+import bot.plan.action.*
 import bot.plan.action.RouteTo.WhatToAvoid
+import bot.plan.zstar.isSafe
 import bot.state.*
 import bot.state.map.Direction
 import bot.state.map.MapConstants
+import bot.state.map.pointModifier
 import bot.state.map.toGamePad
-import util.BlockLog
-import util.d
-import util.ZRandom
+import util.*
 
 class RouteToDetermineAction(val preparation: RoutePreparation) {
     private val ladderDecider = LadderActionDecider()
@@ -57,7 +52,12 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
             AttackActionDecider.inRangeOf(linkDir, link, enemies = attackableAgents, param.useB, faceEnemy = faceEnemy)
         }
         val shouldShortAttack by lazy { canAttack && inRangeOf.isAttack }
-        val shouldFace by lazy { canAttack && inRangeOf.isDirection }
+        val facePoint by lazy { inRangeOf.toDirection().pointModifier(2)(link) }
+        val faceStepSafe by lazy {
+            AttackActionBlockDecider.safeToAttack(facePoint, enemies) &&
+                    state.currentMapCell.zstar.costsF.isSafe(facePoint)
+        }
+        val shouldFace by lazy { canAttack && inRangeOf.isDirection && faceStepSafe }
 
         if (RouteTimings.enabled && !safeToAttack && preparation.canAttack && inRangeOf.isAttack) {
             RouteTimings.count(RouteTimings.SAFE_TO_ATTACK_BLOCKED)
@@ -96,6 +96,7 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
         isAttacking: Boolean,
         isStuckInLikeLike: Boolean = state.frameState.likelike.holding,
         stunCycle: StunCycle = StunCycleDetector.UNKNOWN,
+        attackCommitFrames: Int,
         linkDir: Direction = state.frameState.link.dir,
         link: FramePoint = state.link
     ): PointMoveAction {
@@ -111,16 +112,24 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
             null
         }
         BlockLog.noteReflex(param.allowBlock, preparation.params.whatToAvoid.name, blockReflex)
+        DecisionLog.note(DecisionLog.REFLEX, blockReflex)
         val safeToAttack = AttackActionBlockDecider.safeToAttack(link, enemies)
 
         // check if link intersects any enemies or dangerzones..?
         val isSafe = state.currentMapCell.zstar.neighborFinder
         val canAttack = preparation.canAttack && safeToAttack
+        DecisionLog.note(DecisionLog.CAN_ATTACK, canAttack)
+        DecisionLog.note(DecisionLog.SAFE_TO_ATTACK, safeToAttack)
         val shouldLongBoomerang by lazy { preparation.canLongAttack && param.allowRangedAttack && boomerangCt <= 0 && AttackLongActionDecider.shouldBoomerang(state, preparation.boomerangable, link, linkDir) }
         val shouldLongAttack by lazy { canAttack && param.allowRangedAttack && AttackLongActionDecider.shouldShootSword(state, attackableAgents.points, link, linkDir) }
         val inRangeOf by lazy { AttackActionDecider.inRangeOf(linkDir, link, attackableAgents, param.useB, faceEnemy = true, stunCycle = stunCycle, fromPlan = true) }
         val shouldShortAttack by lazy { canAttack && inRangeOf.isAttack }
-        val shouldFace by lazy { canAttack && inRangeOf.isDirection }
+        val facePoint by lazy { inRangeOf.toDirection().pointModifier(2)(link) }
+        val faceStepSafe by lazy {
+            AttackActionBlockDecider.safeToAttack(facePoint, enemies) &&
+                    state.currentMapCell.zstar.costsF.isSafe(facePoint)
+        }
+        val shouldFace by lazy { canAttack && inRangeOf.isDirection && faceStepSafe }
 
         val ladderAction by lazy { ladderDecider.doLadderAction(state) }
         val exitOffScreenAction by lazy { exitOfScreen(state.frameState.link.point, to) }
@@ -130,6 +139,8 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
 
         val considerAttacks = RouteTo.allowAttack && attackPossible
         d(DEBUG) { " Determine route action attacking=$isAttacking consider=$considerAttacks "}
+
+        val commitAttack = attackCommitFrames > 0 && !isAttacking
 
         return when {
             isStuckInLikeLike -> {
@@ -145,6 +156,11 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
             blockReflex != null -> {
                 d(DEBUG) { " Route Action -> Block Reflex! $blockReflex" }
                 PointMoveAction.Block(blockReflex)
+            }
+            commitAttack -> {
+                d(DEBUG) { " Route Action -> Commit to attack" }
+                DecisionLog.note(DecisionLog.ATTACK_COMMITTED, true)
+                PointMoveAction.ContinueAttack
             }
             // this makes it so that link will keep trying to attack, instead of turning around during it
             isAttacking -> {
