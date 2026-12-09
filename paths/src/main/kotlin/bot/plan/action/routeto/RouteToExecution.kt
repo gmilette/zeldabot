@@ -1,5 +1,6 @@
 package bot.plan.action.routeto
 
+import util.DecisionLog
 import bot.plan.action.AlwaysAttackWhenCan
 import bot.plan.action.RouteTo
 import bot.plan.action.RouteTo.Param
@@ -38,12 +39,15 @@ class RouteExecution(val params: Param = Param()) {
          */
         private const val WAIT_BETWEEN_BOOMERANG = 15
         private const val WAIT_BETWEEN_NOT_BOOMERANG = 2
+        private const val ATTACK_COMMIT_FRAMES = 4
     }
 
     private val attack = AlwaysAttackWhenCan()
     private val attackB = AlwaysAttackWhenCan(useB = true)
     var boomerangCt = 0
         private set
+
+    private var attackCommitFrames = 0
 
     var theAttack: AlwaysAttackWhenCan = attack
         private set
@@ -76,6 +80,7 @@ class RouteExecution(val params: Param = Param()) {
             attack
         }
         boomerangCt = (boomerangCt - 1).coerceAtLeast(0)
+        attackCommitFrames = (attackCommitFrames - 1).coerceAtLeast(0)
 
         val action = determine.nextAction(
             state,
@@ -87,11 +92,31 @@ class RouteExecution(val params: Param = Param()) {
             stunCycle = state.frameState.stunCycle.stunCycle
         )
 
-        d { " Route Action -> Type is $action attacking=${theAttack.isAttacking(state)}" }
-        // keeps turning around while attacking
+        // rewrite this
+//        val attacking = theAttack.isAttacking(state)
+//        val commitAttack = attackCommitFrames > 0 && !attacking &&
+//            (action == PointMoveAction.Route || action is PointMoveAction.ForceAction)
+//        val chosen = if (commitAttack) PointMoveAction.ContinueAttack else action
+//        attackCommitFrames = when {
+//            chosen == PointMoveAction.ShortAttack || chosen == PointMoveAction.LongAttack -> ATTACK_COMMIT_FRAMES
+//            attacking -> 0
+//            else -> (attackCommitFrames - 1).coerceAtLeast(0)
+//        }
 
-        return when (action) {
-            is PointMoveAction.Block -> action.gamePad
+        attackCommitFrames = when {
+            action == PointMoveAction.ShortAttack || action == PointMoveAction.LongAttack -> ATTACK_COMMIT_FRAMES
+            action == PointMoveAction.ContinueAttack -> 0
+            else -> (attackCommitFrames - 1).coerceAtLeast(0)
+        }
+
+        val chosen = action
+
+        DecisionLog.note(DecisionLog.ACTION, chosen.javaClass.simpleName)
+        DecisionLog.note(DecisionLog.ATTACK_COMMITTED, commitAttack)
+        d { " Route Action -> Type is $chosen attacking=$attacking committed=$commitAttack" }
+
+        return when (chosen) {
+            is PointMoveAction.Block -> chosen.gamePad
             PointMoveAction.Route -> {
                 attack.reset()
                 attackB.reset()
@@ -115,10 +140,19 @@ class RouteExecution(val params: Param = Param()) {
                 }
                 attackB.nextStep(state)
             }
-            PointMoveAction.LongAttack -> theAttack.nextStep(state) // before this was theAttack but only a makes sense
-            PointMoveAction.ShortAttack -> theAttack.nextStep(state)
-            PointMoveAction.ContinueAttack -> theAttack.nextStep(state)
-            is PointMoveAction.ForceAction -> action.gamePad
+            PointMoveAction.LongAttack -> {
+                attackCommitFrames = ATTACK_COMMIT_FRAMES
+                theAttack.nextStep(state)
+            }  // before this was theAttack but only a makes sense
+            PointMoveAction.ShortAttack -> {
+                attackCommitFrames = ATTACK_COMMIT_FRAMES
+                theAttack.nextStep(state)
+            }
+            PointMoveAction.ContinueAttack -> {
+                attackCommitFrames = 0
+                theAttack.nextStep(state)
+            }
+            is PointMoveAction.ForceAction -> chosen.gamePad
         }
     }
 
