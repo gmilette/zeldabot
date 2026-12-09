@@ -1,5 +1,6 @@
-package util
+package util.log
 
+import util.Geom
 import bot.DirectoryConstants
 import bot.plan.action.aliveEnemies
 import bot.plan.action.projectiles
@@ -22,7 +23,8 @@ import kotlin.math.abs
 import kotlin.math.max
 
 object BlockLog {
-    var enabled = true
+    val enabled: Boolean
+        get() = AnalysisLogs.enabled
 
     private const val RANGE = 40
     private const val FLUSH_EVERY = 200

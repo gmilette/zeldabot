@@ -1,4 +1,4 @@
-package util
+package util.log
 
 import bot.DirectoryConstants
 import java.io.BufferedWriter
@@ -6,7 +6,8 @@ import java.io.File
 import java.lang.management.ManagementFactory
 
 object RouteTimings {
-    var enabled = true
+    val enabled: Boolean
+        get() = AnalysisLogs.enabled
 
     const val PREPARE = "prepare"
     const val ROUTE = "route"

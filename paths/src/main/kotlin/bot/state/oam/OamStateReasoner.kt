@@ -7,7 +7,7 @@ import bot.state.map.stats.MapStatsTracker
 import nintaco.api.API
 import nintaco.util.BitUtil
 import org.jheaps.annotations.VisibleForTesting
-import util.SpriteMatchLog
+import util.log.SpriteMatchLog
 import util.d
 import util.e
 

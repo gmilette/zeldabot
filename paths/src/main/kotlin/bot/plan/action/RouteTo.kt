@@ -1,7 +1,7 @@
 package bot.plan.action
 
-import util.DecisionLog
-import util.RouteTimings
+import util.log.DecisionLog
+import util.log.RouteTimings
 import bot.plan.action.RouteTo.RouteParam
 import bot.plan.action.routeto.PointMoveAction
 import bot.plan.action.routeto.RouteExecution

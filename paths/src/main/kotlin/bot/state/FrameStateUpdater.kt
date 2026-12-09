@@ -7,7 +7,7 @@ import bot.state.map.stats.MapStatsTracker
 import bot.state.movement.MovePredictor
 import bot.state.oam.OamStateReasoner
 import nintaco.api.API
-import util.SpritePositionLog
+import util.log.SpritePositionLog
 import util.d
 
 class FrameStateUpdater(

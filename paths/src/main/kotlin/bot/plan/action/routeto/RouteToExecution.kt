@@ -1,6 +1,6 @@
 package bot.plan.action.routeto
 
-import util.DecisionLog
+import util.log.DecisionLog
 import bot.plan.action.AlwaysAttackWhenCan
 import bot.plan.action.RouteTo
 import bot.plan.action.RouteTo.Param

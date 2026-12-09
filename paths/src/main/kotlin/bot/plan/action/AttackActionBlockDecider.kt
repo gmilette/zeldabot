@@ -1,10 +1,10 @@
 package bot.plan.action
 
-import util.DecisionLog
+import util.log.DecisionLog
 import bot.state.*
 import bot.state.map.*
 import bot.state.oam.ProjectileDirectionLookup
-import util.BlockLog
+import util.log.BlockLog
 import util.Geom
 import util.d
 import kotlin.math.abs

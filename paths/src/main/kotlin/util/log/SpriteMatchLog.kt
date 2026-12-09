@@ -1,4 +1,4 @@
-package util
+package util.log
 
 import bot.DirectoryConstants
 import bot.state.DirectionByMemoryLookup.PointAndDamage
@@ -10,7 +10,8 @@ import java.io.BufferedWriter
 import java.io.File
 
 object SpriteMatchLog {
-    var enabled = true
+    val enabled: Boolean
+        get() = AnalysisLogs.enabled
 
     private const val FLUSH_EVERY = 200
 

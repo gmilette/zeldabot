@@ -1,6 +1,6 @@
 package bot
 
-import util.DecisionLog
+import util.log.DecisionLog
 import bot.plan.ZeldaPlan
 import bot.plan.action.*
 import bot.plan.action.routeto.RoutePreparation.Companion.STUN_AGAIN
@@ -15,7 +15,7 @@ import nintaco.api.API
 import nintaco.api.ApiSource
 import nintaco.api.Colors
 import nintaco.api.GamepadButtons
-import util.BlockLog
+import util.log.BlockLog
 import util.CostMap
 import util.LoggerOverride
 import util.RunOnceLambda
@@ -266,6 +266,7 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
         var maxLife: Boolean = false
         var fixLocationToZapper: Boolean = false
         var log: Boolean = false
+        var analysisLogs: Boolean = true
         var experiment: String? = null
 
         var runLabel: String? = null

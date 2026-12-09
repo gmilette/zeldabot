@@ -1,6 +1,6 @@
 package bot.plan.zstar.route
 
-import util.DecisionLog
+import util.log.DecisionLog
 import bot.plan.action.distTo
 import bot.plan.zstar.NeighborFinder
 import bot.plan.zstar.ZStar.Companion.DEBUG_B
@@ -9,7 +9,7 @@ import bot.plan.zstar.isSafe
 import bot.state.FramePoint
 import bot.state.dirTo
 import bot.state.distTo
-import util.RouteTimings
+import util.log.RouteTimings
 import util.d
 import java.util.*
 

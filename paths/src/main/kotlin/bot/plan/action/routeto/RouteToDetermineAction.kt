@@ -9,6 +9,9 @@ import bot.state.map.MapConstants
 import bot.state.map.pointModifier
 import bot.state.map.toGamePad
 import util.*
+import util.log.BlockLog
+import util.log.DecisionLog
+import util.log.RouteTimings
 
 class RouteToDetermineAction(val preparation: RoutePreparation) {
     private val ladderDecider = LadderActionDecider()

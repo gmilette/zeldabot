@@ -1,6 +1,6 @@
 package bot.plan.zstar
 
-import util.RouteTimings
+import util.log.RouteTimings
 import bot.plan.action.*
 import bot.plan.zstar.route.BreadthFirstSearch
 import bot.state.*

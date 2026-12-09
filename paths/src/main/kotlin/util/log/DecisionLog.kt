@@ -1,4 +1,4 @@
-package util
+package util.log
 
 import bot.state.Addresses
 import bot.DirectoryConstants
@@ -10,7 +10,8 @@ import java.io.BufferedWriter
 import java.io.File
 
 object DecisionLog {
-    var enabled = true
+    val enabled: Boolean
+        get() = AnalysisLogs.enabled
 
     const val ACTION = "action"
     const val REFLEX = "reflex"
