@@ -48,6 +48,7 @@ class RouteExecution(val params: Param = Param()) {
         private set
 
     private var attackCommitFrames = 0
+    private var committedAttack: AlwaysAttackWhenCan = attack
 
     var theAttack: AlwaysAttackWhenCan = attack
         private set
@@ -119,21 +120,26 @@ class RouteExecution(val params: Param = Param()) {
                 } else {
                     WAIT_BETWEEN_NOT_BOOMERANG
                 }
+                attackCommitFrames = ATTACK_COMMIT_FRAMES
+                committedAttack = attackB
                 attackB.nextStep(state)
             }
             PointMoveAction.LongAttack -> {
                 attackCommitFrames = ATTACK_COMMIT_FRAMES
+                committedAttack = theAttack
                 theAttack.nextStep(state)
-            }  // before this was theAttack but only a makes sense
+            }
             PointMoveAction.ShortAttack -> {
                 attackCommitFrames = ATTACK_COMMIT_FRAMES
+                committedAttack = theAttack
                 theAttack.nextStep(state)
             }
             PointMoveAction.ContinueAttack -> {
-                if (theAttack.isAttacking(state)) {
+                val continuing = if (attackCommitFrames > 0) committedAttack else theAttack
+                if (continuing.isAttacking(state)) {
                     attackCommitFrames = 0
                 }
-                theAttack.nextStep(state)
+                continuing.nextStep(state)
             }
             is PointMoveAction.ForceAction -> action.gamePad
         }

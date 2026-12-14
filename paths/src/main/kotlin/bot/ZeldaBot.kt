@@ -406,7 +406,7 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
         private val drawAttackPoints = false
         private val drawDamaged = true
         private val drawHasLessThanMaxHp = false
-        private val drawMovement = true
+        private val drawMovement = false
         private val drawEnemyCosts = true
         private val drawLinkSafetyIndicator = false
 
