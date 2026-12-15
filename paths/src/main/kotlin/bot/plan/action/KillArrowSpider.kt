@@ -80,7 +80,7 @@ class EnsureHaveArrows(val action: Action) : WrappedAction(action) {
 }
 
 private fun emergeAndKill(): Action {
-    val emerge = InsideNav(KillArrowSpider.KillArrowSpiderData.emergeArea, tag = "emerge from spider")
+    val emerge = InsideNav(KillArrowSpider.KillArrowSpiderData.emergeArea, tag = "emerge from spider", allowAttack = false)
     val kill = KillAll(useBombs = true,
         allowBlock = true, // but if spider head isn't open, do block
         targetOnly = listOf(spiderHeadOpen, spiderHeadOpening))
