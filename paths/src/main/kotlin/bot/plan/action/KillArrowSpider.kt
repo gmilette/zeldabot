@@ -100,7 +100,7 @@ private fun MapLocationState.vulnerable(): Boolean = frameState.enemiesUncombine
     .any { it == spiderHeadOpen || it == spiderHeadOpening }
 
 class HideFromSpider : Action {
-    private val goTo = InsideNav(KillArrowSpider.KillArrowSpiderData.safeArea, tag = "hide from spider")
+    private val goTo = InsideNav(KillArrowSpider.KillArrowSpiderData.safeArea, tag = "hide from spider", allowAttack = false)
     override fun complete(state: MapLocationState): Boolean {
         return goTo.complete(state)
     }
