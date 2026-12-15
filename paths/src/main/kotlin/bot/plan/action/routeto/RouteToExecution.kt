@@ -38,8 +38,8 @@ class RouteExecution(val params: Param = Param()) {
          * typical wait time between shooting the boomerang
          */
         private const val WAIT_BETWEEN_BOOMERANG = 15
-        private const val WAIT_BETWEEN_NOT_BOOMERANG = 2
         private const val ATTACK_COMMIT_FRAMES = 4
+        private const val WAIT_BETWEEN_NOT_BOOMERANG = ATTACK_COMMIT_FRAMES + 2
     }
 
     private val attack = AlwaysAttackWhenCan()
