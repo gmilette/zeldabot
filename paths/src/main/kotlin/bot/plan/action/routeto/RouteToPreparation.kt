@@ -86,7 +86,9 @@ class RoutePreparation(val params: Param = Param()) {
             // bomb? or candle?
             else -> emptyList()
         }
-        val stunnedAgents = attackable.filter { it.stunnedLeft in 1..STUN_AGAIN }.toSet()
+        // below STUN_AGAIN, is about 40 frames, the enemy is stunned for about 160 frames total
+        // could apply this only when boomerange is active
+        val stunnedAgents = attackable.filter { it.stunnedLeft > STUN_AGAIN }.toSet()
         val affectedByProjectileLoot = state.loot.filter { it.lootNeeded(state) }
         boomerangableAgents = (affectedByProjectileAgents + affectedByProjectileLoot - stunnedAgents)
         boomerangable = boomerangableAgents.map { it.point }
