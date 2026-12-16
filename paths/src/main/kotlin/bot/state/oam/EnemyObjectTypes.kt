@@ -14,6 +14,8 @@ object EnemyObjectTypes {
 
     fun isEnemy(type: Int): Boolean = type in enemiesOnProjectileTiles
 
+    fun isPeahat(type: Int): Boolean = type == peahat
+
     /**
      * Gleeok 1–4 are the number of heads, in order.
      * bubbleFlashing is the one that blocks the sword temporarily. Between bubble2 and bubble3, one blocks the sword until a fairy and the other unblocks it, but the code doesn’t say which is which.

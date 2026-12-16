@@ -187,6 +187,7 @@ class OamStateReasoner(
             // need to test this
             type == EnemyObjectTypes.swordShot -> EnemyState.Projectile
             !isOverworld && EnemyObjectTypes.isEnemy(type) -> EnemyState.Alive
+            isOverworld && EnemyObjectTypes.isPeahat(type) -> EnemyState.Projectile
             isOverworld && isProjectile -> EnemyState.Projectile
             !isOverworld && isProjectileLevel -> EnemyState.Projectile
             // treat as projectile for now
