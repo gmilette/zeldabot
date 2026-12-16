@@ -29,6 +29,7 @@ class OamStateReasoner(
     }
 
     val lookup = DirectionByMemoryLookup(api)
+    val linkProjectileLookup = DirectionByMemoryLinkProjectileLookup(api)
     private val sprites: List<SpriteData>
     private var spritesUncombined: List<SpriteData> = emptyList()
     private var spritesRaw: List<SpriteData> = emptyList()
@@ -73,6 +74,10 @@ class OamStateReasoner(
             SpriteMatchLog.note(this, memory, lookup.allSlots)
         }
         if (memory == null) {
+            val tileIsProjectile = if (isOverworld) isProjectile else isProjectileLevel
+            if (tileIsProjectile && linkProjectileLookup.matchesLinkProjectile(point)) {
+                return fromSpriteData().copy(state = EnemyState.Dead)
+            }
             return fromSpriteData().also { e { "EMPTY AGENT DETECTED, not memory at point $point" } }
         }
 

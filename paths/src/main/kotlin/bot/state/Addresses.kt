@@ -184,6 +184,37 @@ object Addresses {
       0x007B, // also push block
       0x007C,
    )
+
+   object LinkProjectileAddr {
+      val x = 0x007D
+      val y = 0x0091
+      val dir = 0x00A5
+
+      /**
+       *     Slot    │                                       What the state value says                                       │
+       * ├────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────┤
+       * │ 0x0D       │ low nibble = swing step                                                                               │
+       * ├────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────┤
+       * │ 0x0E       │ high bit clear = sword beam, high bit set = magic shot; low bit set = bursting apart at a wall        │
+       * ├────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────┤
+       * │ 0x0F       │ boomerang: $1x flying out, $2x spark, $40→$50 coming back. Food: $80–$82 on the ground, clears at $83 │
+       * ├────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────┤
+       * │ 0x10, 0x11 │ bomb: $1x, sub-step 1–2 fuse, 3 boom, 4 wall check, 5 clears. Candle fire: $2x                        │
+       * ├────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────┤
+       * │ 0x12       │ arrow: $1x flying, $2x spark ($28 after a hit). Wand swing: $3x (starts at $31)
+       */
+      val state = 0x00B9
+
+      object Index {
+         val sword = 0
+         val beam = 1 // sword beam, or the wand's magic shot
+         val boomerang = 2 // and food
+         val bomb = 3 // fire1
+         val bomb2 = 4 // fire2
+         val arrow = 5 // arrow, or the wand swing
+      }
+   }
+
    val pushBlockY = 0x008F
    val ememiesY = listOf(
       0x0085, // link is at 0084
@@ -445,8 +476,6 @@ object Addresses {
       const val swordState     = 0x00B9 // Sword / Magic Rod projectile state
       const val beamState      = 0x00BA // Sword beam / Magic Rod shot state
       const val boomerangState = 0x00BB // Boomerang / Food state
-      const val bomb1State     = 0x00BC // Bomb 1 / Fire 1 state
-      const val bomb2State     = 0x00BD // Bomb 2 / Fire 2 state
 
       // can use to detect if arrow is in the Air
       //   ANIMATION_ARROW_ACTIVE = 10

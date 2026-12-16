@@ -13,6 +13,7 @@ class DirectionByMemoryLookup(
     companion object {
         private const val DEBUG = false
     }
+
     data class PointAndDamage(
         val index: Int, // which array index in the various lists of addresses
         val point: FramePoint,
