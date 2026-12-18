@@ -152,6 +152,9 @@ data class Inventory(
     val hasLetter: Boolean
         get() = items.contains(ZeldaItem.Letter)
 
+    val hasFood: Boolean
+        get() = items.contains(ZeldaItem.Food)
+
     val percentComplete: Float
         get() = items.size.toFloat() / zeldaItemsRequired.size.toFloat()
 
