@@ -83,7 +83,7 @@ object Level7Plan {
             seg("bait spot")
             goIn(GamePad.MoveUp, 20)
             switchToBait()
-            goIn(GamePad.None, 100)
+            goIn(GamePad.None, 120) // wait for grumble to stop talking
             goIn(GamePad.MoveUp, 30)
             useItem()
             +WaitUntil("grumble grumble") { !it.frameState.inventory.hasFood }
