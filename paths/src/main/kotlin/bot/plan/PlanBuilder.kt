@@ -1048,7 +1048,7 @@ class PlanBuilder(
     }
 
     private fun addm(nextLoc: MapLoc) {
-        add(nextLoc, lootAndMove(moveTo(nextLoc)))
+        add(nextLoc, lootAndMove(moveTo(nextLoc, allowAttack = false)))
     }
 
     // kill and loot and move?
@@ -1060,8 +1060,8 @@ class PlanBuilder(
         add(nextLoc, killThenMove(moveTo(nextLoc)))
     }
 
-    private fun moveTo(next: Int, allowBlocking: Boolean = true, ignoreProjectiles: Boolean = false): MoveTo =
-        MoveTo(lastMapLoc, mapCell(next), level, ignoreProjectiles = ignoreProjectiles, allowBlocking = allowBlocking)
+    private fun moveTo(next: Int, allowBlocking: Boolean = true, ignoreProjectiles: Boolean = false, allowAttack: Boolean = true): MoveTo =
+        MoveTo(lastMapLoc, mapCell(next), level, ignoreProjectiles = ignoreProjectiles, allowBlocking = allowBlocking, allowAttack = allowAttack)
 
     private fun add(loc: MapLoc, action: Action): PlanBuilder {
         lastMapLoc = loc

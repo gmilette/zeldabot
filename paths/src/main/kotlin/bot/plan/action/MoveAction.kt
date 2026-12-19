@@ -352,7 +352,8 @@ class MoveTo(
     val toLevel: Int,
     private val forceDirection: Direction? = null,
     ignoreProjectiles: Boolean = false,
-    private val allowBlocking: Boolean = true
+    private val allowBlocking: Boolean = true,
+    private val allowAttack: Boolean = true
 ) : MapAwareAction {
     private val routeTo = RouteTo(params = RouteTo.Param(
         whatToAvoid = RouteTo.Param.makeIgnoreProjectiles(ignoreProjectiles)))
@@ -466,6 +467,7 @@ class MoveTo(
 
         return if (!arrived) {
             routeTo.routeTo(state, exits, RouteTo.RouteParam(allowBlock = allowBlocking,
+                allowAttack = allowAttack,
                 overrideMapCell = overrideMapCell)
             )
         } else {
