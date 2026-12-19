@@ -86,7 +86,7 @@ object Level7Plan {
             goIn(GamePad.None, 120) // wait for grumble to stop talking
             goIn(GamePad.MoveUp, 30)
             useItem()
-            +WaitUntil("grumble grumble") { !it.frameState.inventory.hasFood }
+            waitUntilBaitDone()
         }
     }
 }

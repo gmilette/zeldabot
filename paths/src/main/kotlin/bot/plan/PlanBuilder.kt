@@ -834,8 +834,14 @@ class PlanBuilder(
         plan.add(UseItem())
     }
 
-    fun waitUntilWhistleDone() = WaitUntil("whistle done") {
-        it.frameState.whistle.fluteWasUsedAndDone()
+    fun waitUntilBaitDone() {
+        plan.add(WaitUntil("food done") { !it.frameState.inventory.hasFood })
+    }
+
+    fun waitUntilWhistleDone() {
+        plan.add(WaitUntil("whistle done") {
+            it.frameState.whistle.fluteWasUsedAndDone()
+        })
     }
 
     //
