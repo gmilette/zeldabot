@@ -23,7 +23,11 @@ object AttackActionBlockDecider {
     fun blockReflex(state: MapLocationState, enemies: List<Agent>): GamePad? {
         val hasMagicShield = state.frameState.inventory.inventoryItems.hasMagicShield
         val blockableProjectiles = state.projectiles.filter { blockable(hasMagicShield, it) }
-        val framesUntilHit = framesUntilEnemyContact(threatsTo(state.link, enemies), state.frameState.linkRect)
+        val framesUntilHit = framesUntilEnemyContact(
+            threatsTo(state.link, enemies),
+            state.frameState.linkRect,
+            state.frameState.stunCycle.stunCycle
+        )
         for (projectile in blockableProjectiles) {
             val reflexAction = checkByMovement(state.frameState.link, projectile, framesUntilHit)
             if (reflexAction != null) {
@@ -35,7 +39,7 @@ object AttackActionBlockDecider {
     }
 
     internal fun threatsTo(link: FramePoint, enemies: List<Agent>): List<Agent> =
-        enemies.filter { !it.isStunned && !it.movingAwayFrom(link) }
+        enemies.filter { !it.movingAwayFrom(link) }
 
     private fun Agent.movingAwayFrom(link: FramePoint): Boolean {
         val slope = moving.slope
@@ -44,10 +48,11 @@ object AttackActionBlockDecider {
         return behindX || behindY
     }
 
-    private fun framesUntilEnemyContact(enemies: List<Agent>, linkRect: Geom.Rectangle): Int =
+    internal fun framesUntilEnemyContact(enemies: List<Agent>, linkRect: Geom.Rectangle, cycle: StunCycle): Int =
         enemies.minOfOrNull { enemy ->
             val speed = MovementPrediction.SwingMotionTable.PrecomputedSwingMotions.byType[enemy.type]?.pxPerFrame ?: DEFAULT_ENEMY_PX_PER_FRAME
-            (linkRect.gapTo(enemy.rect) / speed).toInt()
+            val stunFrames = with(MovementPrediction) { enemy.stunFramesRemaining(cycle) }
+            stunFrames + (linkRect.gapTo(enemy.rect) / speed).toInt()
         } ?: Int.MAX_VALUE
 
     private fun checkByMovement(link: Agent, projectile: Agent, framesUntilHitByEnemy: Int): GamePad? {
