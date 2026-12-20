@@ -16,38 +16,8 @@ class CostMap(
         return CostMap(map.map { it.copyOf() })
     }
 
-//    class Builder<T>(
-//        private val buildMap: MutableList<MutableList<T>> = mutableListOf()
-//    ) {
-//        fun add(numRows: Int, sizeOfRow: Int, value: T): Builder<T> {
-//            val empty = mutableListOf<T>()
-//            repeat(sizeOfRow) {
-//                empty.add(value)
-//            }
-//
-//            repeat(numRows) {
-//                buildMap.add(empty)
-//            }
-//
-//            return this
-//        }
-//
-//        fun build(): CostMap<T> =
-//            CostMap(buildMap)
-//    }
-
     val empty: Boolean
         get() = map.isEmpty() || map.size == 1
-
-//    fun <V> map(transform: (Int) -> Int): CostMap {
-//        // change to values
-//        return CostMap(map.map { it.map { toT -> transform(toT) }.toMutableList() })
-//    }
-//
-//    fun <V> mapXy(transform: (Int, Int) -> Int): CostMap {
-//        // change to values
-//        return CostMap(map.mapIndexed { x, r -> r.mapIndexed { y, c -> transform(x, y) }.toMutableList() })
-//    }
 
     inline fun mapXyCurrent(transform: (Int, Int, Int) -> Int) {
         map.forEachIndexed { yIndex, row ->
@@ -86,21 +56,9 @@ class CostMap(
     fun get(point: FramePoint): Int =
         get(point.x, point.y)
 
-    fun getOr(point: FramePoint, default: Int): Int =
-        getOr(point.x, point.y, default)
-
     fun get(x: Int, y: Int): Int =
         map[(y).coerceIn(0, MapConstants.MAX_Y)][x.coerceIn(
             0, MapConstants
                 .MAX_X
         )]
-
-    fun getOr(x: Int, y: Int, default: Int): Int = try {
-        map[(y).coerceIn(0, MapConstants.MAX_Y)][x.coerceIn(
-            0, MapConstants
-                .MAX_X
-        )]
-    } catch (e: IndexOutOfBoundsException) {
-        default
-    }
 }
