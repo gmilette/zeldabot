@@ -74,6 +74,8 @@ data class Agent(
 
     val hurt: Boolean
         get() = state == EnemyState.Alive && type > 0 && maxHp > 0 && hp > 0 && hp < maxHp
+
+    val rect by lazy { point.toRect() }
 }
 
 typealias Tile = Int

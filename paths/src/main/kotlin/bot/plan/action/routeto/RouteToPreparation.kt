@@ -28,6 +28,8 @@ class RoutePreparation(val params: Param = Param()) {
         private set
     var boomerangable: List<FramePoint> = emptyList()
     var boomerangableAgents: List<Agent> = emptyList()
+
+    var boomerangableBlockers: List<Agent> = emptyList()
     // can be stopped by a bubble
     var canAttack = false
     // link can still attack even if hit with bubble
@@ -91,7 +93,10 @@ class RoutePreparation(val params: Param = Param()) {
         val stunnedAgents = attackable.filter { it.stunnedLeft > STUN_AGAIN }.toSet()
         val affectedByProjectileLoot = state.loot.filter { it.lootNeeded(state) }
         boomerangableAgents = (affectedByProjectileAgents + affectedByProjectileLoot - stunnedAgents)
+//        boomerangableAgents = (affectedByProjectileAgents + affectedByProjectileLoot)
         boomerangable = boomerangableAgents.map { it.point }
+
+        boomerangableBlockers = state.aliveEnemies + state.loot
 //            (affectedByProjectileAgents + affectedByProjectileLoot - stunnedAgents)
 //                .map { it.point }  // won't boomerang for useless stuff like keys, compass, etc.
 

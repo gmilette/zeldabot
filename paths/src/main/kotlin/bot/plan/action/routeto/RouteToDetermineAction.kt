@@ -47,10 +47,11 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
             d(DEBUG) { " Unsafe to attack! (decision) "}
         }
         val canAttack = preparation.canAttack && safeToAttack
+        val enemiesProgressed = MovementPrediction.progress(preparation.boomerangableBlockers, framesProgressed)
         val shouldLongBoomerang by lazy { preparation.canLongAttack && param.allowRangedAttack && boomerangCt <= 0 && AttackLongActionDecider.shouldBoomerang(state,
-            MovementPrediction.progress(preparation.boomerangableAgents, framesProgressed).points, link, linkDir) }
+            MovementPrediction.progress(preparation.boomerangableAgents, framesProgressed), enemiesProgressed, link, linkDir) }
         val attackableAgents by lazy { MovementPrediction.progress(preparation.attackable(linkDir), framesProgressed) }
-        val shouldLongAttack by lazy { canAttack && param.allowRangedAttack && AttackLongActionDecider.shouldShootSword(state, attackableAgents.points, link, linkDir) }
+        val shouldLongAttack by lazy { canAttack && param.allowRangedAttack && AttackLongActionDecider.shouldShootSword(state, attackableAgents, link, linkDir) }
         val inRangeOf by lazy {
             AttackActionDecider.inRangeOf(linkDir, link, enemies = attackableAgents, param.useB, faceEnemy = faceEnemy)
         }
@@ -123,8 +124,8 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
         val canAttack = preparation.canAttack && safeToAttack
         DecisionLog.note(DecisionLog.CAN_ATTACK, canAttack)
         DecisionLog.note(DecisionLog.SAFE_TO_ATTACK, safeToAttack)
-        val shouldLongBoomerang by lazy { preparation.canLongAttack && param.allowRangedAttack && boomerangCt <= 0 && AttackLongActionDecider.shouldBoomerang(state, preparation.boomerangable, link, linkDir) }
-        val shouldLongAttack by lazy { canAttack && param.allowRangedAttack && AttackLongActionDecider.shouldShootSword(state, attackableAgents.points, link, linkDir) }
+        val shouldLongBoomerang by lazy { preparation.canLongAttack && param.allowRangedAttack && boomerangCt <= 0 && AttackLongActionDecider.shouldBoomerang(state, preparation.boomerangableAgents, preparation.boomerangableBlockers, link, linkDir, logDecision = true) }
+        val shouldLongAttack by lazy { canAttack && param.allowRangedAttack && AttackLongActionDecider.shouldShootSword(state, attackableAgents, link, linkDir) }
         val inRangeOf by lazy { AttackActionDecider.inRangeOf(linkDir, link, attackableAgents, param.useB, faceEnemy = true, stunCycle = stunCycle, fromPlan = true) }
         val shouldShortAttack by lazy { canAttack && inRangeOf.isAttack }
         val facePoint by lazy { inRangeOf.toDirection().pointModifier(2)(link) }
@@ -155,7 +156,6 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
                 d(DEBUG) { " Route Action -> Force Route Clock" }
                 PointMoveAction.Route
             }
-            // get stuck in level1 trying to block the boomerang
             blockReflex != null -> {
                 d(DEBUG) { " Route Action -> Block Reflex! $blockReflex" }
                 PointMoveAction.Block(blockReflex)

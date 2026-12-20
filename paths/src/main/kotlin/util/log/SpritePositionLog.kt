@@ -11,8 +11,7 @@ import java.io.File
 import kotlin.math.abs
 
 object SpritePositionLog {
-    val enabled: Boolean
-        get() = AnalysisLogs.enabled
+    var enabled: Boolean = false
 
     private const val FLUSH_EVERY = 500
     private const val HIDDEN_Y = 0xF8

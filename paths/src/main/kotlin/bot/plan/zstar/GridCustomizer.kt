@@ -4,6 +4,7 @@ import bot.plan.action.routeto.RouteToGetInFrontOf
 import bot.plan.zstar.ZStar.Companion.HIGH_COST
 import bot.plan.zstar.ZStar.Companion.OFF_HIGHWAY_COST
 import bot.plan.zstar.ZStar.Companion.nearEnemyCost
+import bot.plan.zstar.ZStar.Companion.onEnemyCost
 import bot.plan.zstar.ZStar.ZRouteParam
 import bot.state.*
 import bot.state.map.Direction
@@ -132,7 +133,7 @@ class GridCustomizer(
         for (y in yStart..yEnd) {
             val row = map[y]
             for (x in xStart..xEnd) {
-                if (x % 8 == 0 || y %8 == 0) {
+                if (x % 8 == 0 || y % 8 == 0) {
                     row[x] += amount
                 }
             }

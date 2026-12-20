@@ -37,6 +37,11 @@ object DecisionLog {
     const val DANGER_HERE = "dangerHere"
     const val DANGER_FIRST_STEP = "dangerFirstStep"
     const val ATTACK_COMMITTED = "attackCommitted"
+    const val BOOMERANG_HIT = "boomerangHit"
+    const val BOOMERANG_BLOCKER_TILE = "boomerangBlockerTile"
+    const val BOOMERANG_BLOCKER_TYPE = "boomerangBlockerType"
+    const val BOOMERANG_BLOCKER_STUN = "boomerangBlockerStun"
+    const val BOOMERANG_TARGET_BEHIND = "boomerangTargetBehind"
 
     private const val FLUSH_EVERY = 100
 
@@ -44,7 +49,8 @@ object DecisionLog {
         ACTION, REFLEX, REFLEX_SLOT, REFLEX_T, REFLEX_E, REFLEX_SKIPPED, CAN_ATTACK, SAFE_TO_ATTACK,
         BFS_MODE, PATH_SIZE, ITERATIONS, FIRST_STEP_X, FIRST_STEP_Y, FIRST_STEP_DIR, PATH_END_X, PATH_END_Y,
         BEST_COST, SECOND_COST, SECOND_STEP_X, SECOND_STEP_Y, PATH_COUNT, DANGER_HERE, DANGER_FIRST_STEP,
-        ATTACK_COMMITTED
+        ATTACK_COMMITTED, BOOMERANG_HIT, BOOMERANG_BLOCKER_TILE, BOOMERANG_BLOCKER_TYPE, BOOMERANG_BLOCKER_STUN,
+        BOOMERANG_TARGET_BEHIND
     )
 
     private val header = listOf(

@@ -2,6 +2,7 @@ package bot.plan.action
 
 import bot.plan.action.AttackActionDecider.downPoint
 import bot.plan.action.AttackActionDecider.rightPoints
+import bot.state.Agent
 import bot.state.FramePoint
 import bot.state.map.Direction
 import io.kotest.matchers.collections.shouldContainExactly
@@ -51,14 +52,14 @@ class AttackActionDeciderTest() {
         }
 
         val move = AttackActionDecider.inRangeOf(Direction.Left, FramePoint(88, 109),
-            listOf(FramePoint(112, 99), FramePoint(120, 99)), false)
+            listOf(Agent(point = FramePoint(112, 99)), Agent(point = FramePoint(120, 99))), false)
         val a = 1
     }
 
     @Test
     fun att() {
         AttackActionDecider.inRangeOf(Direction.Right, FramePoint(55, 24),
-            listOf(FramePoint(45, 32)), false) shouldBe null
+            listOf(Agent(point = FramePoint(45, 32))), false) shouldBe null
     }
 
     @Test
