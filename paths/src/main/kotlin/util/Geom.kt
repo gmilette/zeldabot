@@ -27,6 +27,7 @@ object Geom {
         }
 
         fun gapTo(other: Rectangle): Int {
+            // Note: maybe remove the - 1
             val gx = max(0, max(other.topLeft.x - bottomRight.x, topLeft.x - other.bottomRight.x) - 1)
             val gy = max(0, max(other.topLeft.y - bottomRight.y, topLeft.y - other.bottomRight.y) - 1)
             return max(gx, gy)

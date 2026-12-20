@@ -61,7 +61,7 @@ fun MovingDirection.pointModifier(adjustment: Int = 1): (FramePoint) -> FramePoi
         MovingDirection.Left -> Direction.Left.pointModifier(adjustment)
         MovingDirection.Right -> Direction.Right.pointModifier(adjustment)
         is MovingDirection.Diagonal -> { p ->
-            val pt = p.relativeTo(slope, MapConstants.oneGrid)
+            val pt = p.relativeTo(slope, adjustment) // was 1 grid
             val withAgent = pt.copy(agent = p.agent, direction = p.direction)
             withAgent
         }

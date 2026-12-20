@@ -76,6 +76,8 @@ data class Agent(
         get() = state == EnemyState.Alive && type > 0 && maxHp > 0 && hp > 0 && hp < maxHp
 
     val rect by lazy { point.toRect() }
+
+    fun toRect() = rect
 }
 
 typealias Tile = Int

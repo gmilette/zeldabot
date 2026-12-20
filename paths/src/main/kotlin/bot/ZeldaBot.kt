@@ -266,7 +266,7 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
         var maxLife: Boolean = false
         var fixLocationToZapper: Boolean = false
         var log: Boolean = false
-        var analysisLogs: Boolean = true
+        var analysisLogs: Boolean = false
         var experiment: String? = null
 
         var runLabel: String? = null

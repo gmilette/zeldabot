@@ -16,5 +16,5 @@ class StunCycleDetector(private val api: API, state: FrameState) {
     val clockActive = state.clockActivated
     //        val cycle = api.readCPU(0x0026) and 0xFF
     val stunCycle by lazy {
-        StunCycle(clockActive = false, stunCycle = cycle) }
+        StunCycle(clockActive = clockActive, stunCycle = cycle) }
 }
