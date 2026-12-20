@@ -13,6 +13,7 @@ object AttackActionBlockDecider {
     private val DEBUG = false
     private const val DODGE_MARGIN_FRAMES = 4
     private const val DEFAULT_ENEMY_PX_PER_FRAME = 0.5
+    private const val CONTACT_RANGE = 9
     private const val REFLEX_HORIZON_FRAMES = 10
     private const val DIAGONAL = 0.7071
 
@@ -22,12 +23,7 @@ object AttackActionBlockDecider {
     fun blockReflex(state: MapLocationState, enemies: List<Agent>): GamePad? {
         val hasMagicShield = state.frameState.inventory.inventoryItems.hasMagicShield
         val blockableProjectiles = state.projectiles.filter { blockable(hasMagicShield, it) }
-        val nearestEnemy = enemies.minByOrNull { it.point.distTo(state.link) }
-        val framesUntilHit = if (nearestEnemy == null) {
-            Integer.MAX_VALUE
-        } else {
-            framesUntilEnemyContact(enemies, state.frameState.linkRect)
-        }
+        val framesUntilHit = framesUntilEnemyContact(threatsTo(state.link, enemies), state.frameState.linkRect)
         for (projectile in blockableProjectiles) {
             val reflexAction = checkByMovement(state.frameState.link, projectile, framesUntilHit)
             if (reflexAction != null) {
@@ -38,14 +34,24 @@ object AttackActionBlockDecider {
         return null
     }
 
+    internal fun threatsTo(link: FramePoint, enemies: List<Agent>): List<Agent> =
+        enemies.filter { !it.isStunned && !it.movingAwayFrom(link) }
+
+    private fun Agent.movingAwayFrom(link: FramePoint): Boolean {
+        val slope = moving.slope
+        val behindX = slope.x != 0 && (link.x - point.x) * slope.x <= -CONTACT_RANGE
+        val behindY = slope.y != 0 && (link.y - point.y) * slope.y <= -CONTACT_RANGE
+        return behindX || behindY
+    }
+
     private fun framesUntilEnemyContact(enemies: List<Agent>, linkRect: Geom.Rectangle): Int =
         enemies.minOfOrNull { enemy ->
             val speed = MovementPrediction.SwingMotionTable.PrecomputedSwingMotions.byType[enemy.type]?.pxPerFrame ?: DEFAULT_ENEMY_PX_PER_FRAME
-            (linkRect.gapTo(enemy.point.toRect()) / speed).toInt()
+            (linkRect.gapTo(enemy.rect) / speed).toInt()
         } ?: Int.MAX_VALUE
 
     private fun checkByMovement(link: Agent, projectile: Agent, framesUntilHitByEnemy: Int): GamePad? {
-        val linkRect = link.point.toRect()
+        val linkRect = link.rect
         val framesUntilProjectileImpactsLink = framesUntilProjectileContact(projectile, linkRect) ?: return null
 
         // it's going to hit us!
