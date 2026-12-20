@@ -4,6 +4,7 @@ import bot.plan.action.AttackActionDecider.downPoint
 import bot.plan.action.AttackActionDecider.rightPoints
 import bot.state.Agent
 import bot.state.FramePoint
+import bot.state.GamePad
 import bot.state.map.Direction
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -59,7 +60,7 @@ class AttackActionDeciderTest() {
     @Test
     fun att() {
         AttackActionDecider.inRangeOf(Direction.Right, FramePoint(55, 24),
-            listOf(Agent(point = FramePoint(45, 32))), false) shouldBe null
+            listOf(Agent(point = FramePoint(45, 32))), false, faceEnemy = false) shouldBe GamePad.None
     }
 
     @Test

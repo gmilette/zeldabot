@@ -21,7 +21,7 @@ class BreadthFirstSearchTest {
 
     private fun makeNeighborFinder(): NeighborFinder =
         NeighborFinder(allPassableMap(), halfPassable = false).also {
-            it.costF = CostMap((0 until 168).map { IntArray(256) })
+            it.costF = CostMap((0 until 168).map { IntArray(256) { 1 } })
             it.costs = CostFSequence(listOf(it.costF))
         }
 
