@@ -64,7 +64,7 @@ object AttackLongActionDecider {
         }
         val inRange by lazy {
             val rect = longRectangle(state.currentMapCell.passable, link, linkDir)
-            val hit = nearestHit(rect, link, allEnemies)
+            val hit = nearestHit(rect, link, linkDir, allEnemies)
             if (logDecision && DecisionLog.enabled) {
                 noteBoomerangHit(rect, hit, targets)
             }
@@ -105,8 +105,16 @@ object AttackLongActionDecider {
     }
 
     @VisibleForTesting
-    fun nearestHit(rect: Geom.Rectangle, link: FramePoint, agents: List<Agent>): Agent? =
-        firstEnemyIntersect(rect, agents.sortedBy { it.point.distTo(link) })
+    fun nearestHit(rect: Geom.Rectangle, link: FramePoint, dir: Direction, agents: List<Agent>): Agent? =
+        firstEnemyIntersect(rect, agents.sortedBy { forwardDistance(link, it.point, dir) })
+
+    private fun forwardDistance(link: FramePoint, point: FramePoint, dir: Direction): Int = when (dir) {
+        Direction.Right -> point.x - link.x
+        Direction.Left -> link.x - point.x
+        Direction.Down -> point.y - link.y
+        Direction.Up -> link.y - point.y
+        else -> point.distTo(link)
+    }
 
     private fun noteBoomerangHit(rect: Geom.Rectangle, hit: Agent?, targets: List<Agent>) {
         val outcome = when {

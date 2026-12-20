@@ -33,36 +33,58 @@ class AttackLongActionDeciderTest {
 
     @Test
     fun `nearest hit is the target when nothing is in front of it`() {
-        AttackLongActionDecider.nearestHit(rayRight, link, listOf(target)) shouldBe target
+        AttackLongActionDecider.nearestHit(rayRight, link, Direction.Right, listOf(target)) shouldBe target
     }
 
     @Test
     fun `stunned enemy in front of the target is hit first`() {
-        AttackLongActionDecider.nearestHit(rayRight, link, listOf(target, stunned)) shouldBe stunned
+        AttackLongActionDecider.nearestHit(rayRight, link, Direction.Right, listOf(target, stunned)) shouldBe stunned
     }
 
     @Test
     fun `target in front of a stunned enemy is hit first`() {
         val stunnedBehind = stunned.copy(point = FramePoint(220, 100))
-        AttackLongActionDecider.nearestHit(rayRight, link, listOf(stunnedBehind, target)) shouldBe target
+        AttackLongActionDecider.nearestHit(rayRight, link, Direction.Right, listOf(stunnedBehind, target)) shouldBe target
     }
 
     @Test
     fun `enemy outside the band does not block`() {
         val offBand = stunned.copy(point = FramePoint(140, 130))
-        AttackLongActionDecider.nearestHit(rayRight, link, listOf(offBand, target)) shouldBe target
+        AttackLongActionDecider.nearestHit(rayRight, link, Direction.Right, listOf(offBand, target)) shouldBe target
     }
 
     @Test
     fun `enemy behind link does not block`() {
         val behindLink = stunned.copy(point = FramePoint(60, 100))
-        AttackLongActionDecider.nearestHit(rayRight, link, listOf(behindLink, target)) shouldBe target
+        AttackLongActionDecider.nearestHit(rayRight, link, Direction.Right, listOf(behindLink, target)) shouldBe target
     }
 
     @Test
     fun `nothing in the band is no hit`() {
         val offBand = target.copy(point = FramePoint(180, 130))
-        AttackLongActionDecider.nearestHit(rayRight, link, listOf(offBand)) shouldBe null
+        AttackLongActionDecider.nearestHit(rayRight, link, Direction.Right, listOf(offBand)) shouldBe null
+    }
+
+    @Test
+    fun `off-axis blocker nearer along the shot is hit before a centred target farther away`() {
+        val cases = listOf(
+            Triple(Direction.Right, FramePoint(130, 109), FramePoint(138, 100)),
+            Triple(Direction.Left, FramePoint(70, 109), FramePoint(62, 100)),
+            Triple(Direction.Down, FramePoint(109, 130), FramePoint(100, 138)),
+            Triple(Direction.Up, FramePoint(109, 70), FramePoint(100, 62)),
+        )
+        for ((dir, blockerAt, targetAt) in cases) {
+            val to = when (dir) {
+                Direction.Right -> FramePoint(240, 100)
+                Direction.Left -> FramePoint(0, 100)
+                Direction.Down -> FramePoint(100, 230)
+                else -> FramePoint(100, 0)
+            }
+            val ray = AttackLongActionDecider.swordRectangle(link, to, dir)
+            val blocker = stunned.copy(point = blockerAt)
+            val centred = target.copy(point = targetAt)
+            AttackLongActionDecider.nearestHit(ray, link, dir, listOf(centred, blocker)) shouldBe blocker
+        }
     }
 
     private fun FramePoint.toRect(size: Int = MapConstants.oneGrid): Geom.Rectangle =
