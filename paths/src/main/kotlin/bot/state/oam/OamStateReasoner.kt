@@ -120,7 +120,8 @@ class OamStateReasoner(
             speed = memory.qSpeed,
             shootTimer = memory.shootTimer,
             wantsToShoot = memory.wantsToShoot,
-            slot = memory.index
+            slot = memory.index,
+            isHalfWidth = memory.isHalfWidth
         )
     }
 

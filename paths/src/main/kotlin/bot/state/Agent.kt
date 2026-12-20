@@ -45,6 +45,7 @@ data class Agent(
     val shootTimer: Int = 0,
     val wantsToShoot: Int = 0,
     val slot: Int = 0, // which enemy it was
+    val isHalfWidth: Boolean = false,
 ) {
     val tileAttrib = TileAttribute(tile, attribute)
 
