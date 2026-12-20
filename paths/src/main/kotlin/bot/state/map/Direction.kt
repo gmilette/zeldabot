@@ -103,11 +103,11 @@ fun Direction.toGamePad(): GamePad = when (this) {
 
 fun Direction.pointModifier(adjustment: Int = 1): (FramePoint) -> FramePoint {
     return when (this) {
-        Direction.Up -> { p -> FramePoint(p.x, p.y - adjustment) }
-        Direction.Down -> { p -> FramePoint(p.x, p.y + adjustment) }
-        Direction.Left -> { p -> FramePoint(p.x - adjustment, p.y) }
-        Direction.Right -> { p -> FramePoint(p.x + adjustment, p.y) }
-        Direction.None -> { p -> FramePoint(p.x, p.y) }
+        Direction.Up -> { p -> FramePoint(p.x, p.y - adjustment, agent = p.agent?.copy(point = FramePoint(p.x, p.y - adjustment)), direction = p.direction) }
+        Direction.Down -> { p -> FramePoint(p.x, p.y + adjustment, agent = p.agent?.copy(point = FramePoint(p.x, p.y + adjustment)), direction = p.direction) }
+        Direction.Left -> { p -> FramePoint(p.x - adjustment, p.y, agent = p.agent?.copy(point = FramePoint(p.x - adjustment, p.y)), direction = p.direction) }
+        Direction.Right -> { p -> FramePoint(p.x + adjustment, p.y, agent = p.agent?.copy(point = FramePoint(p.x + adjustment, p.y)), direction = p.direction) }
+        Direction.None -> { p -> FramePoint(p.x, p.y, agent = p.agent, direction = p.direction) }
     }
 }
 

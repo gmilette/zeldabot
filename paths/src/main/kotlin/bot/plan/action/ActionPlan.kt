@@ -667,7 +667,7 @@ class GoIn(
         movements++
         // if about to get hit, go it
         return when (
-            val reflex = AttackActionBlockDecider.blockReflex(state)) {
+            val reflex = AttackActionBlockDecider.blockReflex(state, state.aliveEnemies)) {
             null -> if (condition(state)) dir else GamePad.None
             else -> reflex.also { d { "!! Reflex while go in !!" } }
         }

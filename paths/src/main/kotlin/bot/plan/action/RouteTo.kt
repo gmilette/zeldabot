@@ -1,5 +1,7 @@
 package bot.plan.action
 
+import util.log.DecisionLog
+import util.log.RouteTimings
 import bot.plan.action.RouteTo.RouteParam
 import bot.plan.action.routeto.PointMoveAction
 import bot.plan.action.routeto.RouteExecution
@@ -9,7 +11,6 @@ import bot.plan.zstar.ZStar
 import bot.state.*
 import bot.state.map.Direction
 import bot.state.map.MapCell
-import bot.state.map.toGamePad
 import util.LogFile
 import util.d
 
@@ -130,19 +131,6 @@ class RouteTo(val params: Param = Param()) {
         return GamePad.None
     }
 
-    fun getActionFromRoute(nextPoint: FramePoint, linkPt: FramePoint): GamePad {
-        return when {
-            nextPoint.isZero && linkPt.x == 0 -> GamePad.MoveLeft
-            nextPoint.isZero && linkPt.y == 0 -> GamePad.MoveUp
-            // already in a good spot
-            nextPoint.isZero -> GamePad.None
-            else -> nextPoint.direction?.toGamePad() ?: linkPt.directionTo(nextPoint)
-        }.also {
-            //        writeFile(to, state, it)
-            d { " link point $linkPt next point $nextPoint dir: $it ${if (nextPoint.direction != null) "HAS DIR ${nextPoint.direction}" else ""}" }
-        }
-    }
-
     fun routeTo(
         state: MapLocationState,
         to: List<FramePoint>,
@@ -178,6 +166,7 @@ class RouteTo(val params: Param = Param()) {
         nextPoint: FramePoint,
         attackableSpec: List<Agent> = emptyList()
     ): FramePoint {
+        RouteTimings.begin()
         val linkPt = state.frameState.link.point
         val ladder = state.frameState.ladder
         var nextPoint1 = nextPoint
@@ -206,28 +195,51 @@ class RouteTo(val params: Param = Param()) {
 //            return modifier(linkPt)
 //        }
 
-        val goalFunction = IsGoal(routeAction, state, param, attackableSpec)
+        val goalFunction = RouteTimings.time(RouteTimings.PREPARE) { IsGoal(routeAction, state, param, attackableSpec) }
         val bypassGoal = { point: FramePoint -> false}
         val paramZ = ZStar.ZRouteParam(
             start = linkPt,
             targets = to,
             pointBeforeStart = state.previousMove.from,
-            enemies = avoid.points,
-            projectiles = avoidProjectiles.map { it.point }, // don't add if there is no dodging
+            enemies = avoid.pointsWithAgent,
+            projectiles = avoidProjectiles.pointsWithAgent, // .map { it.point }, // don't add if there is no dodging
             isGoal = goalFunction::isGoal,
             rParam = param.rParam.copy(
                 forcePassable = passable,
-                forceHighCost = param.rParam.forceHighCost + inFrontOfGrids
+                forceHighCost = param.rParam.forceHighCost // + inFrontOfGrids // added in zstar
             )
         )
 
         val routePoints = if (param.breadthFirst) {
             val goalFunction = IsGoal(routeAction, state, param, attackableSpec)
-            mapCell.zstar.routeWithBfs(paramZ, goalFunction::isGoal)
+            RouteTimings.time(RouteTimings.ROUTE) { mapCell.zstar.routeWithBfs(paramZ, goalFunction::isGoal) }
             // do the NO goal zstar route
         } else {
-            mapCell.zstar.route(paramZ)
+            RouteTimings.time(RouteTimings.ROUTE) { mapCell.zstar.route(paramZ) }
         }
+        if (RouteTimings.enabled) {
+            val nearest = state.aliveEnemies.minByOrNull { it.point.distTo(linkPt) }
+            RouteTimings.note(RouteTimings.FRAME, state.frameState.currentFrame)
+            RouteTimings.note(RouteTimings.LINK_X, linkPt.x)
+            RouteTimings.note(RouteTimings.LINK_Y, linkPt.y)
+            RouteTimings.note(RouteTimings.LINK_DIR, state.frameState.link.dir)
+            if (nearest != null) {
+                RouteTimings.note(RouteTimings.NEAREST_DIST, nearest.point.distTo(linkPt))
+                RouteTimings.note(RouteTimings.NEAREST_TYPE, nearest.typeByte)
+                RouteTimings.note(RouteTimings.NEAREST_FRONT_OK, nearest.canAttackFront(state.frameState.level))
+            }
+        }
+        RouteTimings.end(
+            mapLoc = state.frameState.mapLoc,
+            algorithm = if (param.breadthFirst) "bfs" else "astar",
+            enemies = avoid.size,
+            projectiles = avoidProjectiles.size,
+            pathSize = routePoints.size,
+            canAttack = goalFunction.determine.preparation.canAttack,
+            canUseSword = state.frameState.canUseSword,
+            linkAttacking = state.frameState.linkDoingAnAttack(),
+            attackable = goalFunction.determine.preparation.attackable(state.frameState.link.dir).size
+        )
         route = FrameRoute(routePoints)
 
         route?.next15()
@@ -236,15 +248,28 @@ class RouteTo(val params: Param = Param()) {
         if (nextPoint1.isZero) {
             d { "NO ROUTE" }
         } else {
-            d { " router size: ${route?.numPoints ?: 0} goal: ${goalFunction.getGoalAction(nextPoint1, isSafe = true)}" }
+            d { " router size: ${route?.numPoints ?: 0} goal: ${goalFunction.getGoalAction(nextPoint1, isSafe = true, 0)}" }
             route?.next5()
 //            d { " next 100 "}
 //            route?.next100()
         }
         planCount = 0
-//        val pointDir = nextPoint1.direction ?:
-//            route?.decideDirection(linkPt, state.frameState.link.dir)
         val pointDir = route?.decideDirection(linkPt, state.frameState.link.dir) ?: nextPoint1.direction
+        if (DecisionLog.enabled) {
+            DecisionLog.note(DecisionLog.BFS_MODE, RouteTimings.countOf(RouteTimings.BFS_MODE))
+            DecisionLog.note(DecisionLog.ITERATIONS, RouteTimings.countOf(RouteTimings.BFS_ITERATIONS))
+            DecisionLog.note(DecisionLog.PATH_SIZE, routePoints.size)
+            DecisionLog.note(DecisionLog.FIRST_STEP_X, nextPoint1.x)
+            DecisionLog.note(DecisionLog.FIRST_STEP_Y, nextPoint1.y)
+            DecisionLog.note(DecisionLog.FIRST_STEP_DIR, pointDir)
+            DecisionLog.note(DecisionLog.PATH_END_X, routePoints.lastOrNull()?.x)
+            DecisionLog.note(DecisionLog.PATH_END_Y, routePoints.lastOrNull()?.y)
+            val costs = mapCell.zstar.neighborFinder.costs
+            if (param.breadthFirst && costs.costs.isNotEmpty()) {
+                DecisionLog.note(DecisionLog.DANGER_HERE, costs.costAt(0).get(linkPt))
+                if (!nextPoint1.isZero) DecisionLog.note(DecisionLog.DANGER_FIRST_STEP, costs.costAt(1).get(nextPoint1))
+            }
+        }
         d { " next is $nextPoint1 of ${route?.numPoints ?: 0}" }
         return nextPoint1.copy(direction = pointDir)
     }
@@ -257,18 +282,20 @@ class IsGoal(
     attackableSpec: List<Agent> = emptyList()
 ) {
     val determine = routeAction.getDetermine(state, param, attackableSpec)
-    fun isGoal(point: FramePoint, isSafe: Boolean): Boolean {
-        val action = getGoalAction(point, isSafe)
+    fun isGoal(point: FramePoint, isSafe: Boolean, framesProgressed: Int): Boolean {
+        val action = getGoalAction(point, isSafe, framesProgressed)
 //            action == PointMoveAction.LongAttack || action == PointMoveAction.ShortAttack || action == PointMoveAction.BoomerangAttack
         return action != PointMoveAction.Route
     }
 
-    fun getGoalAction(point: FramePoint, isSafe: Boolean): PointMoveAction =
+    fun getGoalAction(point: FramePoint, isSafe: Boolean, framesProgressed: Int): PointMoveAction =
+        // TODO: Have to progress enemies, attackable agents, and boomerangable
         determine.nextAttackAction(state, emptyList(),
             state.frameState.enemies, // not sure if this will contain what i want
             param, routeAction.boomerangCt,
             routeAction.theAttack.isAttacking(state),
             faceEnemy = isSafe && false, // just for now never face the enemy
+            framesProgressed = framesProgressed,
             link = point, linkDir = point.direction ?: Direction.None
         )
 }

@@ -1,5 +1,6 @@
 package bot
 
+import util.log.DecisionLog
 import bot.plan.ZeldaPlan
 import bot.plan.action.*
 import bot.plan.action.routeto.RoutePreparation.Companion.STUN_AGAIN
@@ -14,8 +15,9 @@ import nintaco.api.API
 import nintaco.api.ApiSource
 import nintaco.api.Colors
 import nintaco.api.GamepadButtons
+import util.log.BlockLog
+import util.CostMap
 import util.LoggerOverride
-import util.Map2d
 import util.RunOnceLambda
 import util.d
 import java.io.File
@@ -193,6 +195,8 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
 
         if (fast) {
             api.setSpeed(400)
+        } else {
+            api.setSpeed(100)
         }
 
         // this is a debug function so the debug UI can control link
@@ -223,6 +227,8 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
         }
 
         val nextGamePad = plan.next(frameStateUpdater.state)
+        BlockLog.frame(frameStateUpdater.state, nextGamePad)
+        DecisionLog.frame(frameStateUpdater.state, nextGamePad)
 
         frameStateUpdater.updateDecision(nextGamePad)
 
@@ -260,6 +266,7 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
         var maxLife: Boolean = false
         var fixLocationToZapper: Boolean = false
         var log: Boolean = false
+        var analysisLogs: Boolean = false
         var experiment: String? = null
 
         var runLabel: String? = null
@@ -399,8 +406,9 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
         private val drawAttackPoints = false
         private val drawDamaged = true
         private val drawHasLessThanMaxHp = false
+        private val drawMovement = false
         private val drawEnemyCosts = true
-        private val drawLinkSafetyIndicator = true
+        private val drawLinkSafetyIndicator = false
 
         private val rhinoHeadLeftUp = 0xFA // foot up
         private val rhinoHeadLeftUp2 = 0xFC // foot down
@@ -515,6 +523,16 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
                         }
                     }
 
+                    if (drawMovement) {
+                        for (enemy in frameState.enemies) {
+                            val move8 = MovementPrediction.movement(enemy, 8, frameState.stunCycle.stunCycle)
+                            val draw = enemy.dir.pointModifier(move8)(enemy.point)
+                            api.color = Colors.BLACK2
+                            api.drawRect(draw.x, draw.y + MapConstants.yAdjust, MapConstants.halfGrid, MapConstants.halfGrid)
+                            api.fillRect(draw.x, draw.y + MapConstants.yAdjust, MapConstants.halfGrid, MapConstants.halfGrid)
+                        }
+                    }
+
                     if (drawHasLessThanMaxHp) {
                         for (enemy in frameState.enemies.filter { it.hurt }) {
                             api.color = Colors.YELLOW
@@ -602,7 +620,7 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
             }
         }
 
-        private fun drawCosts(dir: Direction, link: FramePoint, should: Boolean = false, map: Map2d<Int>) {
+        private fun drawCosts(dir: Direction, link: FramePoint, should: Boolean = false, map: CostMap) {
             map.map.forEachIndexed { y, row ->
                 row.forEachIndexed { x, v ->
                     // if it is in the attack grid color it

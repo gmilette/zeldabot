@@ -1,17 +1,15 @@
 package bot.plan.action.routeto
 
+import util.log.DecisionLog
 import bot.plan.action.AlwaysAttackWhenCan
 import bot.plan.action.RouteTo
 import bot.plan.action.RouteTo.Param
 import bot.plan.action.RouteTo.RouteParam
-import bot.plan.action.aliveEnemies
 import bot.plan.action.boomerangActive
-import bot.state.Agent
-import bot.state.FramePoint
-import bot.state.GamePad
-import bot.state.MapLocationState
-import util.d
+import bot.state.*
+import bot.state.map.toGamePad
 import util.ZRandom
+import util.d
 
 
 sealed class PointMoveAction {
@@ -40,13 +38,17 @@ class RouteExecution(val params: Param = Param()) {
          * typical wait time between shooting the boomerang
          */
         private const val WAIT_BETWEEN_BOOMERANG = 15
-        private const val WAIT_BETWEEN_NOT_BOOMERANG = 2
+        private const val ATTACK_COMMIT_FRAMES = 4
+        private const val WAIT_BETWEEN_NOT_BOOMERANG = ATTACK_COMMIT_FRAMES + 2
     }
 
     private val attack = AlwaysAttackWhenCan()
     private val attackB = AlwaysAttackWhenCan(useB = true)
     var boomerangCt = 0
         private set
+
+    private var attackCommitFrames = 0
+    private var committedAttack: AlwaysAttackWhenCan = attack
 
     var theAttack: AlwaysAttackWhenCan = attack
         private set
@@ -79,6 +81,7 @@ class RouteExecution(val params: Param = Param()) {
             attack
         }
         boomerangCt = (boomerangCt - 1).coerceAtLeast(0)
+        attackCommitFrames = (attackCommitFrames - 1).coerceAtLeast(0)
 
         val action = determine.nextAction(
             state,
@@ -87,10 +90,12 @@ class RouteExecution(val params: Param = Param()) {
             param,
             boomerangCt,
              theAttack.isAttacking(state),
+            attackCommitFrames = attackCommitFrames,
+            stunCycle = state.frameState.stunCycle.stunCycle,
         )
 
-        d { " Route Action -> Type is $action attacking=${theAttack.isAttacking(state)}" }
-        // keeps turning around while attacking
+        DecisionLog.note(DecisionLog.ACTION, action.javaClass.simpleName)
+        d { " Route Action -> Type is $action" }
 
         return when (action) {
             is PointMoveAction.Block -> action.gamePad
@@ -106,7 +111,7 @@ class RouteExecution(val params: Param = Param()) {
                     FramePoint(),
                     attackableSpec
                 )
-                routeTo.getActionFromRoute(nextPoint, state.link)
+                getActionFromRoute(nextPoint, state.link, state)
             }
             PointMoveAction.BoomerangAttack -> {
                 boomerangCt = if (state.boomerangActive) {
@@ -115,12 +120,42 @@ class RouteExecution(val params: Param = Param()) {
                 } else {
                     WAIT_BETWEEN_NOT_BOOMERANG
                 }
+                attackCommitFrames = ATTACK_COMMIT_FRAMES
+                committedAttack = attackB
                 attackB.nextStep(state)
             }
-            PointMoveAction.LongAttack -> theAttack.nextStep(state) // before this was theAttack but only a makes sense
-            PointMoveAction.ShortAttack -> theAttack.nextStep(state)
-            PointMoveAction.ContinueAttack -> theAttack.nextStep(state)
+            PointMoveAction.LongAttack -> {
+                attackCommitFrames = ATTACK_COMMIT_FRAMES
+                committedAttack = theAttack
+                theAttack.nextStep(state)
+            }
+            PointMoveAction.ShortAttack -> {
+                attackCommitFrames = ATTACK_COMMIT_FRAMES
+                committedAttack = theAttack
+                theAttack.nextStep(state)
+            }
+            PointMoveAction.ContinueAttack -> {
+                val continuing = if (attackCommitFrames > 0) committedAttack else theAttack
+                if (continuing.isAttacking(state)) {
+                    attackCommitFrames = 0
+                }
+                continuing.nextStep(state)
+            }
             is PointMoveAction.ForceAction -> action.gamePad
+        }
+    }
+
+    fun getActionFromRoute(nextPoint: FramePoint, linkPt: FramePoint, state: MapLocationState): GamePad {
+        return when {
+            nextPoint.isZero && linkPt.x == 0 -> GamePad.MoveLeft
+            nextPoint.isZero && linkPt.y == 0 -> GamePad.MoveUp
+            // already in a good spot
+            // this is the default action when link does not find a safe or unsafe route
+            nextPoint.isZero -> theAttack.nextStep(state)
+            else -> nextPoint.direction?.toGamePad() ?: linkPt.directionTo(nextPoint)
+        }.also {
+            //        writeFile(to, state, it)
+            d { " link point $linkPt next point $nextPoint dir: $it ${if (nextPoint.direction != null) "HAS DIR ${nextPoint.direction}" else ""}" }
         }
     }
 

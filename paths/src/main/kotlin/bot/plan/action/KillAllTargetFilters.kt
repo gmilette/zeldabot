@@ -1,6 +1,5 @@
 package bot.plan.action
 
-import bot.plan.action.routeto.RouteToGetInFrontOf
 import bot.state.Agent
 import bot.state.ItemDropPrediction
 import bot.state.MapLocationState
@@ -66,7 +65,10 @@ class KillAllTargetFilters(private val state: MapLocationState,
 
         if (targetOnlyUse.isNotEmpty()) {
             d { " target only $targetOnlyUse" }
-            aliveEnemies = aliveEnemies.filter { targetOnlyUse.contains(it.tile) }.toMutableList()
+            aliveEnemies = (aliveEnemies.filter { targetOnlyUse.contains(it.tile) }
+                    // remove this when damaged enemies are not treated as projectiles
+                    // but it helped kill the level 1 dragon more efficiently
+                + state.projectiles.filter { targetOnlyUse.contains(it.tile) }).toMutableList()
             // test on the dragon i think
             attackOnlySpecified = true
         }

@@ -6,6 +6,7 @@ import bot.state.map.destination.ZeldaItem
 import bot.state.map.destination.zeldaItemsRequired
 import nintaco.api.API
 import nintaco.api.ApiSource
+import util.Geom
 import util.d
 
 data class FrameState(
@@ -20,10 +21,14 @@ data class FrameState(
     val ladder: Agent?,
     val inventory: Inventory,
 ) {
+    val linkRect: Geom.Rectangle = link.point.toRect()
+
     val trigger by lazy { SecretTriggeredDetector(api, mapLoc) }
     val whistle by lazy { WhistleCalculator(api) }
+    val likelike by lazy { LikeLikeLogic(api) }
     val projectileStatus = LinkProjectileStatus(api)
     val enemiesLeftCalculator: EnemiesLeftCalculator by lazy { EnemiesLeftCalculator(api) }
+    val stunCycle: StunCycleDetector by lazy { StunCycleDetector(api, this) }
 
     private val linkDoingAnAttack: Boolean by lazy { LinkSwingingDetection.attacking(api) }
 
@@ -120,14 +125,16 @@ data class Inventory(
     val isItemMenuOpen by lazy { itemMenu == 7 }
     val selectedItem by lazy { api.readCPU(Addresses.selectedItem) }
     val hasWand by lazy { api.readCpuB(Addresses.hasRod) }
-    val numBombs by lazy { api.readCPU(Addresses.numBombs) }
-    val numRupees by lazy { api.readCPU(Addresses.numRupees) }
+    val numBombs = api.readCPU(Addresses.numBombs)
+    val numRupees = api.readCPU(Addresses.numRupees)
     val hasRupees: Boolean
         get() = numRupees > 0
     val numPotions by lazy { api.readCPU(Addresses.hasPotion) }
-    val numKeys by lazy { api.readCPU(Addresses.numKeys) }
-    val hearts by lazy { api.readCPU(Addresses.heartContainers) }
-    val damage by lazy { api.readCPU(Addresses.heartContainersHalf) }
+    // these values are not lazy because they are compared between
+    // states and we want them to be set
+    val numKeys = api.readCPU(Addresses.numKeys)
+    val hearts = api.readCPU(Addresses.heartContainers)
+    val damage = api.readCPU(Addresses.heartContainersHalf)
 
     val inventoryItems = InventoryItems(api)
     val heartCalc = HeartsStateCalculator(this)
@@ -144,6 +151,9 @@ data class Inventory(
 
     val hasLetter: Boolean
         get() = items.contains(ZeldaItem.Letter)
+
+    val hasFood: Boolean
+        get() = items.contains(ZeldaItem.Food)
 
     val percentComplete: Float
         get() = items.size.toFloat() / zeldaItemsRequired.size.toFloat()

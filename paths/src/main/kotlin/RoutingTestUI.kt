@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import bot.plan.action.AttackActionDecider
 import bot.plan.action.RouteTo
+import bot.plan.zstar.CostFSequence
 import bot.plan.zstar.NeighborFinder
 import bot.plan.zstar.ZStar
 import bot.plan.zstar.route.BreadthFirstSearch
@@ -26,6 +27,7 @@ import bot.state.map.Direction
 import bot.state.map.MapConstants
 import bot.state.map.opposite
 import bot.state.map.pointModifier
+import util.CostMap
 import util.Map2d
 import java.io.File
 
@@ -68,7 +70,7 @@ data class RoutingRequest(
     /** price the squares in front of sword enemies out of the route, as RouteTo does */
     val avoidFrontOfEnemies: Boolean = false,
     /** replaces production's IsGoal, same shape as ZStar.ZRouteParam.isGoal */
-    val goalOverride: ((FramePoint, Boolean) -> Boolean)? = null
+    val goalOverride: ((FramePoint, Boolean, Int) -> Boolean)? = null
 )
 
 data class GoalReached(
@@ -96,7 +98,7 @@ data class GoalReached(
 data class RoutingResult(
     val paths: List<List<FramePoint>>,
     val targets: List<FramePoint>,
-    val costs: Map2d<Int>? = null,
+    val costs: CostMap? = null,
     /** cost at or above this is "near an enemy" */
     val dangerCost: Int = ZStar.nearEnemyCost,
     /** cost below this is a cheap (highway) square */
@@ -132,14 +134,14 @@ object RoutingSearchRunner {
             swordEnemies = request.enemyKind == EnemyKind.Sword
         )
 
-        val test: (FramePoint, Boolean) -> Boolean = override ?: production::isGoal
+        val test: (FramePoint, Boolean, Int) -> Boolean = override ?: production::isGoal
 
         val inFrontOf: List<FramePoint> =
             if (request.avoidFrontOfEnemies) production.inFrontOfEnemies() else emptyList()
 
-        fun rulesAt(point: FramePoint, isSafe: Boolean): List<String> =
-            if (!test(point, isSafe)) emptyList()
-            else listOf(if (override == null) production.describe(point, isSafe) else "injected isGoal")
+        fun rulesAt(point: FramePoint, isSafe: Boolean, framesProgressed: Int): List<String> =
+            if (!test(point, isSafe, framesProgressed)) emptyList()
+            else listOf(if (override == null) production.describe(point, isSafe, framesProgressed) else "injected isGoal")
     }
 
     private fun frontNote(request: RoutingRequest, goal: GoalForRun): String = when {
@@ -154,14 +156,15 @@ object RoutingSearchRunner {
         goal: GoalForRun,
         point: FramePoint,
         askedSafe: Boolean,
-        actuallySafe: Boolean
+        actuallySafe: Boolean,
+        framesProgressed: Int
     ): GoalReached {
         val nearest = request.enemies.map { it.noDir() }.minByOrNull { point.distTo(it) }
         return GoalReached(
             point = point,
             askedSafe = askedSafe,
             actuallySafe = actuallySafe,
-            rules = goal.rulesAt(point, askedSafe),
+            rules = goal.rulesAt(point, askedSafe, framesProgressed),
             nearestEnemy = nearest,
             distToNearestEnemy = nearest?.let { point.distTo(it) } ?: -1
         )
@@ -187,12 +190,10 @@ object RoutingSearchRunner {
             (0 until request.gridWidth).map { true }.toMutableList()
         })
 
-    private fun bfsCosts(request: RoutingRequest, inFrontOf: List<FramePoint>): Map2d<Int> =
+    private fun bfsCosts(request: RoutingRequest, inFrontOf: List<FramePoint>): CostMap =
         // the base must be nonzero: a cost-ordered search over an all-zero grid has no notion of
         // "further", so the priority queue is arbitrary and it never expands outward
-        Map2d((0 until request.gridHeight).map {
-            (0 until request.gridWidth).map { 1 }.toMutableList()
-        }).also { costs ->
+        CostMap((0 until request.gridHeight).map { IntArray(request.gridWidth) { 1 } }).also { costs ->
             for (enemy in request.enemies) {
                 costs.modifyTo(enemy.noDir(), MapConstants.oneGrid, bfsEnemyCost)
             }
@@ -209,6 +210,7 @@ object RoutingSearchRunner {
         val costs = bfsCosts(request, goal.inFrontOf)
         val neighborFinder = NeighborFinder(passable, request.halfPassable, request.isLevel).apply {
             costF = costs
+            this.costs = CostFSequence(listOf(costs))
         }
         return search(
             request, targets, goal, neighborFinder,
@@ -221,7 +223,7 @@ object RoutingSearchRunner {
     ): RoutingResult {
         val zstar = ZStar(allPassable(request), request.halfPassable, request.isLevel)
         // gives the breadth first search the same cost/passable grid ZStar.routeWithBfs would use
-        zstar.setNeighborFinder(zRouteParam(request, targets, goal.test, goal.inFrontOf))
+        zstar.customizeProgressed(zRouteParam(request, targets, goal.test, goal.inFrontOf))
         return search(
             request, targets, goal, zstar.neighborFinder,
             costs = zstar.costsF, dangerCost = ZStar.nearEnemyCost, normalCost = 1000, name = "ZStar BFS"
@@ -233,18 +235,18 @@ object RoutingSearchRunner {
         targets: List<FramePoint>,
         goal: GoalForRun,
         neighborFinder: NeighborFinder,
-        costs: Map2d<Int>,
+        costs: CostMap,
         dangerCost: Int,
         normalCost: Int,
         name: String
     ): RoutingResult {
         val search = BreadthFirstSearch(goal.test, neighborFinder)
-        if (search.isTheGoal(request.start)) {
+        if (search.isTheGoal(request.start, 0)) {
             return RoutingResult(
                 paths = emptyList(), targets = targets, costs = costs,
                 dangerCost = dangerCost, normalCost = normalCost,
                 goals = listOf(
-                    describeGoal(request, goal, request.start, true, neighborFinder.isSafe(request.start))
+                    describeGoal(request, goal, request.start, true, neighborFinder.isSafe(request.start), 0)
                 ),
                 summary = "$name: start is already the goal, attack"
             )
@@ -252,7 +254,7 @@ object RoutingSearchRunner {
         val paths = search.breadthFirstSearch(request.start, targets, request.maxDepth)
         val goals = paths.map { path ->
             val end = path.last()
-            describeGoal(request, goal, end, true, neighborFinder.isSafe(end))
+            describeGoal(request, goal, end, true, neighborFinder.isSafe(end), path.size - 1)
         }
         return RoutingResult(
             paths = paths, targets = targets, costs = costs,
@@ -274,7 +276,7 @@ object RoutingSearchRunner {
         // mode the targets are the enemies, which link never stands on
         val reached = path.lastOrNull()?.let { end ->
             val safe = zstar.neighborFinder.isSafe(end)
-            describeGoal(request, goal, withDirection.lastOrNull() ?: end, safe, safe)
+            describeGoal(request, goal, withDirection.lastOrNull() ?: end, safe, safe, 0)
         }
         return RoutingResult(
             paths = if (path.size > 1) listOf(withDirection) else emptyList(),
@@ -292,7 +294,7 @@ object RoutingSearchRunner {
     private fun zRouteParam(
         request: RoutingRequest,
         targets: List<FramePoint>,
-        isGoal: (FramePoint, Boolean) -> Boolean,
+        isGoal: (FramePoint, Boolean, Int) -> Boolean,
         inFrontOf: List<FramePoint> = emptyList()
     ) = ZStar.ZRouteParam(
         start = request.start,
@@ -301,7 +303,7 @@ object RoutingSearchRunner {
         // where link came from, so the "don't turn around" rule applies like it does in game
         pointBeforeStart = if (request.startDirection == Direction.None) null else
             request.startDirection.opposite().pointModifier(1)(request.start),
-        isGoal = isGoal,
+        isGoal = { point, isSafe, frame -> isGoal(point, isSafe, frame) },
         rParam = RouteTo.RoutingParamCommon(
             forceHighCost = inFrontOf,
             mapNearest = request.mapNearest,
@@ -392,13 +394,13 @@ class RoutingTestUIState(initialAlgorithm: RoutingAlgorithm? = null) {
         return "Path ${index + 1} (${foundPaths[index].size} steps$cost$turns)"
     }
 
-    var goalOverride: ((FramePoint, Boolean) -> Boolean)? = null
+    var goalOverride: ((FramePoint, Boolean, Int) -> Boolean)? = null
 
     // lookups rebuilt whenever the scenario changes so drawing a cell is a hash lookup
     private var pathDirections by mutableStateOf<Map<FramePoint, Direction?>>(emptyMap())
     private var targetPoints by mutableStateOf<Set<FramePoint>>(emptySet())
     private var enemyPoints by mutableStateOf<Map<FramePoint, Direction?>>(emptyMap())
-    private var costs by mutableStateOf<Map2d<Int>?>(null)
+    private var costs by mutableStateOf<CostMap?>(null)
     private var dangerCost by mutableStateOf(ZStar.nearEnemyCost)
     private var normalCost by mutableStateOf(1)
 

@@ -40,10 +40,17 @@ object Addresses {
 //   val objPosFrac: Int,      // $03A8
 //   val objQSpeedFrac: Int    // $03BC
 
+   const val stunnedByLikeLike = 0x0512
    const val objInputDir = 0x03F8
    const val objQSpeedFrac = 0x03BC
+   const val shootTimer = 0x0451 // also is used differently for fireball, only applicable to some enemies same for wants
+   const val wantsToShoot = 0x0412
    // alternates between -128 and 0
+   // objPosFrac
+   // 0 is for link
+   // 1-11 are monsters
    const val subPixel = 0x03A8
+   const val objPosFrac = subPixel
    // 0, 1, 3, 4, 6, 7
    // 0,0 x
    // 1,- x
@@ -177,6 +184,37 @@ object Addresses {
       0x007B, // also push block
       0x007C,
    )
+
+   object LinkProjectileAddr {
+      val x = 0x007D
+      val y = 0x0091
+      val dir = 0x00A5
+
+      /**
+       *     Slot    │                                       What the state value says                                       │
+       * ├────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────┤
+       * │ 0x0D       │ low nibble = swing step                                                                               │
+       * ├────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────┤
+       * │ 0x0E       │ high bit clear = sword beam, high bit set = magic shot; low bit set = bursting apart at a wall        │
+       * ├────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────┤
+       * │ 0x0F       │ boomerang: $1x flying out, $2x spark, $40→$50 coming back. Food: $80–$82 on the ground, clears at $83 │
+       * ├────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────┤
+       * │ 0x10, 0x11 │ bomb: $1x, sub-step 1–2 fuse, 3 boom, 4 wall check, 5 clears. Candle fire: $2x                        │
+       * ├────────────┼───────────────────────────────────────────────────────────────────────────────────────────────────────┤
+       * │ 0x12       │ arrow: $1x flying, $2x spark ($28 after a hit). Wand swing: $3x (starts at $31)
+       */
+      val state = 0x00B9
+
+      object Index {
+         val sword = 0
+         val beam = 1 // sword beam, or the wand's magic shot
+         val boomerang = 2 // and food
+         val bomb = 3 // fire1
+         val bomb2 = 4 // fire2
+         val arrow = 5 // arrow, or the wand swing
+      }
+   }
+
    val pushBlockY = 0x008F
    val ememiesY = listOf(
       0x0085, // link is at 0084
@@ -385,7 +423,10 @@ object Addresses {
    // useful for predicting item drops
    // https://www.zeldaspeedruns.com/loz/generalknowledge/item-drops-chart
    const val enemiesKilledCount = 0x052A
-   const val enemiesKilledWithoutTakingDamage = 0x0627
+   // after 10 without damage, get a bomb if killed with bomb, or 5 rupee otherwise
+   const val enemiesKilledWithoutTakingDamage = 0x050A
+   // after 16, it is a fairy drop
+   const val enemiesKilledWithoutTakingDamageUntilFairy = 0x0627
 
    const val fluteTimer = 0x003C
    const val usedFlute  = 0x051B
@@ -408,6 +449,8 @@ object Addresses {
          0x0043, 0x0044, 0x0045, 0x0046, 0x0047, 0x0048,
          0x0049 // extra
       )
+      // counts down so that stun timers only decrease once per 10 frames
+      val stunCycle = 0x0026
 
       // Object type ID — identifies what kind of enemy/object is in each slot
       // Note: slot 0 (0x034F) overlaps with the room kill counter
@@ -433,8 +476,6 @@ object Addresses {
       const val swordState     = 0x00B9 // Sword / Magic Rod projectile state
       const val beamState      = 0x00BA // Sword beam / Magic Rod shot state
       const val boomerangState = 0x00BB // Boomerang / Food state
-      const val bomb1State     = 0x00BC // Bomb 1 / Fire 1 state
-      const val bomb2State     = 0x00BD // Bomb 2 / Fire 2 state
 
       // can use to detect if arrow is in the Air
       //   ANIMATION_ARROW_ACTIVE = 10
@@ -461,6 +502,7 @@ object Addresses {
 
       // RNG state — 12 consecutive bytes at 0x0018-0x0023
       const val rngBase = 0x0018
+      const val moneyGameAmounts = 0x0448
 
       // Inventory items missing from Addresses.kt
       const val hasCompass  = 0x0667 // Compass for the current dungeon

@@ -124,36 +124,6 @@ object AttackActionDecider {
         }
     }
 
-    fun shouldDodgeDepending(state: MapLocationState): GamePad {
-        // if it is ball projectile, going diagonal dodge all directions
-        // if it is normal one-direction monster and that monster is facing link and in front of, retreat
-        // if it is blockable one-direction projectile, and not facing it, face it (like an arrow)
-        // if you have magic shield, you can block more
-        // fast monster: attack at 2+ out
-        return GamePad.None
-    }
-
-    fun shouldDodge(state: MapLocationState): GamePad {
-        val link = state.link
-        // if it is a small projectile, then we only need to avoid a half grid
-        val enemies = state.aliveEnemies.map { it.point }.filter { it.isInGrid(link, dodgeBuffer) }
-        if (enemies.isEmpty()) return GamePad.None
-
-        // but some directions you cannot move in! depending on what the previous
-        // movement was
-        val dirTo = directionToDir(state.previousLocation, link)
-        val validDirs = validDir(dirTo, state.previousLocation)
-
-        val preferredDirection = Direction.values().filter { validDirs.contains(it) }.maxBy { dir ->
-            val moved = dir.pointModifier()(link)
-            val sum = enemies.sumOf { it.distToSquare(moved) }
-            d { " dodge $dir -> $sum enemies = ${enemies.size}" }
-            sum
-        }
-        d { " dodge $preferredDirection from ${state.previousMove}" }
-        return preferredDirection.toGamePad()
-    }
-
     private fun validDir(dir: Direction, from: FramePoint): List<Direction> {
         val all = Direction.entries
 
@@ -178,40 +148,6 @@ object AttackActionDecider {
 
             Direction.None -> all
         }
-    }
-
-    private fun directionToDir(from: FramePoint, to: FramePoint): Direction {
-        return NavUtil.directionToDir(from, to)
-    }
-
-    // throw b randomly
-    fun shouldThrowProjectile() {
-        // if have a projectile
-        // if boomerang enabled, throw it at loot
-        // if full health
-        // if lined up vertical or horiz, and facing
-    }
-
-    // if link is facing the right direction to hit this target
-    fun shouldAttack(
-        state: MapLocationState,
-        target: FramePoint
-    ): Boolean {
-        // untested
-        val dir = state.frameState.link.dir
-        val swords = swordRectangles(state.link)
-        val enemy = target.toRect()
-        return swords[dir]?.intersect(enemy) ?: false
-    }
-
-    fun inRangeOf(state: MapLocationState, targets: List<FramePoint>, useB: Boolean = false, faceEnemy: Boolean = true): GamePad {
-        return inRangeOf(
-            state.frameState.link.dir,
-            state.link,
-            targets,
-            useB,
-            faceEnemy
-        )
     }
 
     fun inStrikingRange(from: FramePoint, enemies: List<FramePoint>): Boolean {
@@ -246,30 +182,39 @@ object AttackActionDecider {
     fun inRangeOf(
         from: Direction,
         link: FramePoint,
-        enemies: List<FramePoint>,
+        enemies: List<Agent>,
         useB: Boolean,
-        faceEnemy: Boolean = true
+        stunCycle: StunCycle = StunCycleDetector.UNKNOWN,
+        faceEnemy: Boolean = true,
+        fromPlan: Boolean = false
     ): GamePad {
-        d(DEBUG) { " ** in range of start ** "}
+        d(DEBUG) { " ** in range of start ** link: $link enemy: ${enemies.toTypedArray()}"}
         val swords = swordRectangles(link)
         val smallTarget = useB // for bombing
 
+        MovementPrediction.DEBUG = fromPlan && DEBUG
+        if (DEBUG && fromPlan) {
+            for (agent in enemies.sortedBy { it.point.distTo(link) }) {
+                val move = MovementPrediction.whileSwinging(agent, stunCycle)
+                d { " move prediction ${agent.type} ${agent.point} ${agent.state} stun ${stunCycle.stunCycle} move --> $move" }
+            }
+        }
+        MovementPrediction.DEBUG = false
+
         val enemiesClose = enemies
-            .filter { link.distTo(it) < MapConstants.sixGrid }
-            .sortedBy { it.distTo(link) }
-            .map { it.direction?.pointModifier(DISTANCE_MOVED_WHILE_SWINGING)(it) ?: it} // move the enemies by approximately 2 in their current direction
+            .filter { link.distTo(it.point) < MapConstants.sixGrid }
+            .sortedBy { it.point.distTo(link) }
+            .map {
+                // stun cycle must be progressed
+                val distanceMovedWhileSwinging = MovementPrediction.whileSwinging(it, stunCycle)
+                //DISTANCE_MOVED_WHILE_SWINGING
+                it.point.direction?.pointModifier(distanceMovedWhileSwinging)(it.point) ?: it.point
+            } // move the enemies by approximately 2 in their current direction
             .map { if (smallTarget) it.toCenteredRect() else it.toRect16() }
 
-        logDebugInfo(enemiesClose, swords, enemies, link, from, smallTarget)
+        logDebugInfo(enemiesClose, swords, enemies.points, link, from, smallTarget)
 
         val linkRect = link.toRectPlus(-2)
-        val linkRectExact = link.toRectPlus(0)
-
-        // i donno, it seems like it isn't good for fighting sword guys
-        if (enemiesClose.any { it == linkRectExact || (it.topLeft == linkRectExact.topLeft) }) {
-            d(DEBUG) { " kill the pancake!" }
-            return GamePad.aOrB(useB)
-        }
 
         val intersectResult = handleIntersectWithLink(enemiesClose, linkRect, swords, from, useB)
         if (intersectResult != null) {
@@ -363,8 +308,6 @@ object AttackActionDecider {
             }
             d(DEBUG) { " doesnt intersect, evade" }
             return null // try null, maybe link will move towards enemy then
-            // otherwise he just sits there, doesn't actually move
-//            return GamePad.None
         }
     }
 

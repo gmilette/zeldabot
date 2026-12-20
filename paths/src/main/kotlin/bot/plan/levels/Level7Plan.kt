@@ -3,6 +3,7 @@ package bot.plan.levels
 import bot.plan.InLocations
 import bot.plan.Phases
 import bot.plan.PlanBuilder
+import bot.plan.action.WaitUntil
 import bot.plan.action.makeCenterPush
 import bot.plan.action.makePush
 import bot.state.FramePoint
@@ -82,10 +83,10 @@ object Level7Plan {
             seg("bait spot")
             goIn(GamePad.MoveUp, 20)
             switchToBait()
-            goIn(GamePad.None, 100)
-            goIn(GamePad.MoveUp, 20) // move more in
-            goTo(FramePoint(8.grid, 7.grid))
+            goIn(GamePad.None, 120) // wait for grumble to stop talking
+            goIn(GamePad.MoveUp, 30)
             useItem()
+            waitUntilBaitDone()
         }
     }
 }

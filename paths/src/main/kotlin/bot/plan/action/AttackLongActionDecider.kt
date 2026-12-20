@@ -1,25 +1,27 @@
 package bot.plan.action
 
 import bot.state.*
-import bot.state.dir
 import bot.state.map.Direction
-import bot.state.map.MapConstants
 import bot.state.map.pointModifier
-import bot.state.oam.*
+import bot.state.oam.Monsters
 import org.jheaps.annotations.VisibleForTesting
-import util.*
+import util.Geom
+import util.Map2d
+import util.d
+import util.ifFalse
+import util.log.DecisionLog
 
 object AttackLongActionDecider {
     const val DEBUG = false
 
-    fun isInsideEnoughToShoot(state: MapLocationState) =
+    private fun isInsideEnoughToShoot(state: MapLocationState) =
         if (state.frameState.isLevel) {
             state.link.isInLevelMap
         } else {
             true
         }
 
-    fun ableToShoot(state: MapLocationState): Boolean {
+    private fun ableToShoot(state: MapLocationState): Boolean {
         val swordIsFlying by lazy {
             state.frameState.projectileStatus.swordIsFlying
         }
@@ -33,12 +35,14 @@ object AttackLongActionDecider {
         return (canShoot && !swordIsFlying && isInEnoughToShoot)
     }
 
-    fun shouldShootSword(state: MapLocationState, targets: List<FramePoint>, link: FramePoint = state.link, linkDir: Direction = state.frameState.link.dir): Boolean {
-        return ableToShoot(state) && targetInLongRange(state, targets, link, linkDir)
+    fun shouldShootSword(state: MapLocationState, targets: List<Agent>, link: FramePoint = state.link, linkDir: Direction = state.frameState.link.dir): Boolean {
+        return ableToShoot(state) && targetInLongRange(state, targets, link, linkDir) != null
     }
 
     // problem: Need to pass in non-boomerangable enemies since they could potentially block projectiles
-    fun shouldBoomerang(state: MapLocationState, targets: List<FramePoint>, link: FramePoint = state.link, linkDir: Direction = state.frameState.link.dir): Boolean {
+    // solution: pass in all targets, and if any are not boomerangable they will block
+    // and so shouldBoomerang is false
+    fun shouldBoomerang(state: MapLocationState, targets: List<Agent>, allEnemies: List<Agent>, link: FramePoint = state.link, linkDir: Direction = state.frameState.link.dir, logDecision: Boolean = false): Boolean {
         d { "X-> should boomerang targets=$targets ${state.frameState.projectileStatus.status()}" }
         // includes loot
         val shouldShoot = targets.isNotEmpty()
@@ -58,8 +62,15 @@ object AttackLongActionDecider {
             }
             else -> false
         }
-        val inRange by lazy { targetInLongRange(state, targets, link, linkDir) }
-        d { "Shoot boomerang $shouldShoot can=$canShoot flying=$boomerangIsFlying range=$inRange"}
+        val inRange by lazy {
+            val rect = longRectangle(state.currentMapCell.passable, link, linkDir)
+            val hit = nearestHit(rect, link, allEnemies)
+            if (logDecision && DecisionLog.enabled) {
+                noteBoomerangHit(rect, hit, targets)
+            }
+            hit != null && hit in targets
+        }
+        d(DEBUG) { "Shoot boomerang $shouldShoot can=$canShoot flying=$boomerangIsFlying range=$inRange"}
         return (shouldShoot && canShoot && !boomerangIsFlying && inRange)
     }
 
@@ -69,17 +80,13 @@ object AttackLongActionDecider {
         // should use the targets list for this
         val shouldShoot = state.aliveEnemies.isNotEmpty()
         val canShoot = state.wandActive
-        val inRange by lazy { targetInLongRange(state, emptyList()) }
+        val inRange by lazy { targetInLongRange(state, emptyList()) != null }
         d { "Shoot want $shouldShoot can=$canShoot"} // range=$inRange" }
         return (shouldShoot && canShoot && inRange)
     }
 
-    fun targetInLongRange(passable: Map2d<Boolean>, from: FramePoint, targets: List<FramePoint>): Boolean {
-        return firstEnemyIntersect(longRectangle(passable, from, from.direction ?: Direction.None), targets) != null
-    }
-
-    fun targetInLongRange(state: MapLocationState, targets: List<FramePoint>, link: FramePoint = state.link, linkDir: Direction = state.frameState.link.dir): Boolean {
-        return firstEnemyIntersect(longRectangle(state.currentMapCell.passable,  link, linkDir), targets) != null
+    fun targetInLongRange(state: MapLocationState, targets: List<Agent>, link: FramePoint = state.link, linkDir: Direction = state.frameState.link.dir): Agent? {
+        return firstEnemyIntersect(longRectangle(state.currentMapCell.passable,  link, linkDir), targets)
     }
 
     fun longRectangle(passable: Map2d<Boolean>, link: FramePoint, dir: Direction): Geom.Rectangle {
@@ -97,10 +104,28 @@ object AttackLongActionDecider {
         return swordRectangle
     }
 
+    @VisibleForTesting
+    fun nearestHit(rect: Geom.Rectangle, link: FramePoint, agents: List<Agent>): Agent? =
+        firstEnemyIntersect(rect, agents.sortedBy { it.point.distTo(link) })
+
+    private fun noteBoomerangHit(rect: Geom.Rectangle, hit: Agent?, targets: List<Agent>) {
+        val outcome = when {
+            hit == null -> "none"
+            hit in targets -> "target"
+            else -> "blocked"
+        }
+        DecisionLog.note(DecisionLog.BOOMERANG_HIT, outcome)
+        if (hit == null || hit in targets) return
+        DecisionLog.note(DecisionLog.BOOMERANG_BLOCKER_TILE, hit.tile.toString(16))
+        DecisionLog.note(DecisionLog.BOOMERANG_BLOCKER_TYPE, hit.type.toString(16))
+        DecisionLog.note(DecisionLog.BOOMERANG_BLOCKER_STUN, hit.stunnedLeft)
+        DecisionLog.note(DecisionLog.BOOMERANG_TARGET_BEHIND, firstEnemyIntersect(rect, targets) != null)
+    }
+
     private fun firstEnemyIntersect(
         swordRectangle: Geom.Rectangle,
-        targets: List<FramePoint>
-    ): FramePoint? {
+        targets: List<Agent>
+    ): Agent? {
         //     0  link
         //     +4 top sword
         // -->
@@ -109,13 +134,13 @@ object AttackLongActionDecider {
         // depends on direction
         if (DEBUG) {
             for (aliveEnemy in targets) {
-                val inter = swordRectangle.intersect(aliveEnemy.toRect())
+                val inter = swordRectangle.intersect(aliveEnemy.rect)
                 d { "long intersect $aliveEnemy $inter" }
             }
         }
 
         return targets.firstOrNull {
-            swordRectangle.intersect(it.toRect())
+            swordRectangle.intersect(it.rect)
         }
     }
 

@@ -80,7 +80,7 @@ class EnsureHaveArrows(val action: Action) : WrappedAction(action) {
 }
 
 private fun emergeAndKill(): Action {
-    val emerge = InsideNav(KillArrowSpider.KillArrowSpiderData.emergeArea, tag = "emerge from spider")
+    val emerge = InsideNav(KillArrowSpider.KillArrowSpiderData.emergeArea, tag = "emerge from spider", allowAttack = false)
     val kill = KillAll(useBombs = true,
         allowBlock = true, // but if spider head isn't open, do block
         targetOnly = listOf(spiderHeadOpen, spiderHeadOpening))
@@ -100,7 +100,7 @@ private fun MapLocationState.vulnerable(): Boolean = frameState.enemiesUncombine
     .any { it == spiderHeadOpen || it == spiderHeadOpening }
 
 class HideFromSpider : Action {
-    private val goTo = InsideNav(KillArrowSpider.KillArrowSpiderData.safeArea, tag = "hide from spider")
+    private val goTo = InsideNav(KillArrowSpider.KillArrowSpiderData.safeArea, tag = "hide from spider", allowAttack = false)
     override fun complete(state: MapLocationState): Boolean {
         return goTo.complete(state)
     }

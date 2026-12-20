@@ -45,7 +45,8 @@ class RoutingSearchRunnerTest {
 
     @Test
     fun `breadth first stops when the start is already at the goal`() {
-        val onTarget = RoutingSearchRunner.targetsFor(listOf(enemy)).first()
+        val attackPoint = RoutingSearchRunner.targetsFor(listOf(enemy)).first()
+        val onTarget = attackPoint.copy(direction = attackPoint.dirTo(enemy))
         val result = RoutingSearchRunner.run(
             request(RoutingAlgorithm.BreadthFirst).copy(start = onTarget)
         )
@@ -115,7 +116,7 @@ class RoutingSearchRunnerTest {
         val stopHere = FramePoint(start.x + MapConstants.oneGrid, start.y)
         val result = RoutingSearchRunner.run(
             request(RoutingAlgorithm.BreadthFirst)
-                .copy(goalOverride = { point, _ -> point.x == stopHere.x && point.y == stopHere.y })
+                .copy(goalOverride = { point, _, _ -> point.x == stopHere.x && point.y == stopHere.y })
         )
 
         result.paths.shouldNotBeEmpty()

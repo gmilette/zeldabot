@@ -277,7 +277,7 @@ object Monsters {
     ).inL()
     val digdogger = Monster(name = "whistleenemy", objType = ObjectType(other = setOf(0x19, 0x38, 0x39))).inL()
     val dodongo = Monster("rhino",
-        objType = ObjectType(other = setOf(0x32, 0x33)),
+        objType = ObjectType(other = setOf(0x31, 0x32)),
         tile = setOf(0xf8, 0xf4, 0xf6,
             0xe0, 0xe2, 0xe8, 0xea,
             0xf2, 0xf8, 0xfe, 0xfa, 0xfc, ))
@@ -301,7 +301,7 @@ object Monsters {
         tile = setOf(0xCA, 0xC2, 0xc8, 0xcc, 0xce, 0xc0, 0xdc, 0xda, 0xd4, 0xd2, 0xd8, 0xd0, 0xd6, 0xc6, 0xde),
         color = grey
     ).immuneToB().inL().typeD()
-    val gohma = Monster(name = "spider", objType = ObjectType(other = setOf(0x34, 0x35))).immuneToB().inL().typeD()
+    val gohma = Monster(name = "spider", objType = ObjectType(other = setOf(0x33, 0x34))).immuneToB().inL().typeD()
     val moldorm = Monster(name = "cirleworm",
         objType = ObjectType(other = setOf(0x41)),
         tile = setOf(0x9E, 0xA0),

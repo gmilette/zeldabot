@@ -29,7 +29,7 @@ data class RoutePoint(val x: Int = 0, val y: Int = 0, val direction: Direction? 
     }
 }
 
-data class FramePoint(val x: Int = 0, val y: Int = 0, val direction: Direction? = null, val action: GamePad? = null) {
+data class FramePoint(val x: Int = 0, val y: Int = 0, val direction: Direction? = null, val action: GamePad? = null, var agent: Agent? = null) {
     constructor(x: Int = 0, y: Int = 0) : this(x, y, null)
 
     companion object {
@@ -239,14 +239,8 @@ val FramePoint.justMid
 val FramePoint.justMidEnd
     get() = FramePoint(x + 15, y + 8)
 
-fun FramePoint.relativeTo(slope: FramePoint): FramePoint {
-    return this.plus(slope.x, slope.y)
-//    // normalize it first somehow
-//    val unitVector = slope.unitVector()
-//    val deltaX = MapConstants.oneGridF * unitVector.x
-//    val deltaY = MapConstants.oneGridF * unitVector.y
-//    return this.plus(deltaX.toInt(), deltaY.toInt())
-}
+fun FramePoint.relativeTo(slope: FramePoint, factor: Int): FramePoint =
+    this.plus(slope.x * factor, slope.y * factor)
 
 fun FramePoint.pointAtDistance(slope: FramePoint, distance: Double): FramePoint {
     val slope = slope.x.toFloat() / slope.y.toFloat()

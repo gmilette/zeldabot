@@ -1,56 +1,66 @@
 package bot.plan.action.routeto
 
-import bot.state.Agent
-import bot.state.EnemyState
-import bot.state.FramePoint
-import bot.state.MapLocationState
-import bot.state.down2
-import bot.state.downOneGrid
-import bot.state.left2
-import bot.state.leftHalfGrid
-import bot.state.leftOneGrid
-import bot.state.leftTwoGrid
+import bot.plan.action.aliveEnemies
+import bot.plan.action.projectiles
+import bot.state.*
 import bot.state.map.MapConstants
 import bot.state.map.MovingDirection
 import bot.state.map.horizontal
 import bot.state.map.pointModifier
 import bot.state.oam.swordDir
-import bot.state.relativeTo
-import bot.state.right2
-import bot.state.rightOneGrid
-import bot.state.up2
-import bot.state.upHalfGrid
-import bot.state.upOneGrid
-import bot.state.upTwoGrid
 import util.d
 
 object RouteToGetInFrontOf {
     fun getInFrontOfGridsForProjectiles(state: MapLocationState): List<FramePoint> =
-        state.frameState.enemies.filter { it.state == EnemyState.Projectile }.flatMap { agent ->
+        getInFrontOfGridsForProjectilesPoints(state.projectiles)
+
+    fun getInFrontOfGridsForProjectilesPoints(projectiles: List<Agent>): List<FramePoint> {
+        // 2 grids is the longest
+        d { "num projectiles points: ${projectiles.size}" }
+//        projectiles.forEach {
+//            d { "grid for $it --> ${it.moving}" }
+//        }
+        return projectiles.flatMap { agent ->
             when (agent.moving) {
-                MovingDirection.Left -> listOf(agent.point.leftTwoGrid.right2,
-                    agent.point.leftTwoGrid.right2.upOneGrid)
+                MovingDirection.Left -> listOf(
+                    agent.point.leftTwoGrid.right2,
+                    agent.point.leftTwoGrid.right2.upOneGrid
+                )
+
                 MovingDirection.Right -> listOf(agent.point.rightOneGrid.left2)
                 MovingDirection.Down -> listOf(agent.point.downOneGrid.up2)
                 MovingDirection.Up -> listOf(agent.point.upTwoGrid.down2)
-                is MovingDirection.Diagonal -> listOf(agent.point.relativeTo(agent.moving.slope))
+                is MovingDirection.Diagonal -> listOf(agent.point.relativeTo(agent.moving.slope, MapConstants.oneGrid))
                 else -> emptyList()
             }.also {
                 if (it.isNotEmpty()) {
                     d { "${agent.point} is moving ${agent.moving.javaClass.simpleName} in front --> $it" }
                 }
             }
+        }.also {
+            d { "DDDD agent points ${it}" }
+        }
+    }
+
+    fun getInFrontOfGrids(enemies: List<Agent>, projectiles: List<Agent>): List<FramePoint> =
+        (getInFrontOfGridsSwordPoints(enemies) + getInFrontOfGridsForProjectilesPoints(projectiles)).also {
+            for (point in it) {
+                d { "in front grid point $point ${point.agent?.state}"}
+            }
         }
 
     fun getInFrontOfGrids(state: MapLocationState): List<FramePoint> =
         (getInFrontOfGridsSword(state) + getInFrontOfGridsForProjectiles(state)).also {
             for (point in it) {
-                d { "in front grid $point"}
+                d { "in front grid $point  ${point.agent?.state}"}
             }
         }
 
     fun getInFrontOfGridsSword(state: MapLocationState): List<FramePoint> =
-        state.frameState.enemies.flatMap { agent: Agent ->
+        getInFrontOfGridsSwordPoints(state.aliveEnemies)
+
+    private fun getInFrontOfGridsSwordPoints(agents: List<Agent>): List<FramePoint> =
+        agents.flatMap { agent: Agent ->
             // sames as just agent.dir
             d { " sword agent at ${agent.point} dir ${agent.dir} calc ${swordDir.dirFront(agent)}"}
             swordDir.dirFront(agent)?.let { dir ->

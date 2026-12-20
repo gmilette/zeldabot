@@ -35,7 +35,7 @@ class KillHandsInLevel7 : Action {
 
     private val criteria = DeadForAWhile(limit = 50) {
 //        lastAction != "SAFE" && it.clearedWithMinIgnoreLoot(0) // leave no enemies
-        lastAction != "SAFE" && it.frameState.enemiesLeftCalculator.allDead
+        lastAction != "SAFE" && it.frameState.enemiesLeftCalculator.allDead(level = it.frameState.level)
     }
 
     // need to wait to make sure they are killed maybe

@@ -10,6 +10,14 @@ import bot.state.oam.swordDir
 val List<Agent>.points: List<FramePoint>
     get() = this.map { it.point }
 
+val List<Agent>.pointsWithAgent: List<FramePoint>
+    get() = this.map {
+        val pt = it.point.withDir(it.dir)
+        pt.agent = it
+        pt
+    }
+
+
 val emptyAgent = Agent(0, FramePoint(0, 0), Direction.Down, EnemyState.Unknown, 0)
 
 data class Agent(
@@ -30,7 +38,12 @@ data class Agent(
     val hp: Int = 0, // current hp
     val maxHp: Int = 0,
     val type: Int = 0,
-    val typeByte: String = type.toString(16)
+    val typeByte: String = type.toString(16),
+    val subpixel: Int = 0,
+    val speed: Int = 0,
+    val shootTimer: Int = 0,
+    val wantsToShoot: Int = 0,
+    val slot: Int = 0, // which enemy it was
 ) {
     val tileAttrib = TileAttribute(tile, attribute)
 
@@ -61,6 +74,10 @@ data class Agent(
 
     val hurt: Boolean
         get() = state == EnemyState.Alive && type > 0 && maxHp > 0 && hp > 0 && hp < maxHp
+
+    val rect by lazy { point.toRect() }
+
+    fun toRect() = rect
 }
 
 typealias Tile = Int

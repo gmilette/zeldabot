@@ -150,7 +150,8 @@ class InsideNav(
     private val makePassable: FramePoint? = null,
     private val tag: String = "",
     private val highCost: List<FramePoint> = emptyList(),
-    private val addPushed: Boolean = true // just always check for it
+    private val addPushed: Boolean = true, // just always check for it
+    private val allowAttack: Boolean = true,
 ) : Action {
     private val routeTo = RouteTo.hardlyReplan(ignoreProjectiles = ignoreProjectiles)
     override fun complete(state: MapLocationState): Boolean =
@@ -164,6 +165,7 @@ class InsideNav(
         }
         return routeTo.routeTo(state, listOf(point),
             RouteTo.RouteParam(
+                allowAttack = allowAttack,
                 rParam = RouteTo.RoutingParamCommon(
                     forcePassable = makePassable?.let { listOf(makePassable) } ?: emptyList(),
                     forceHighCost = highCostList)
@@ -350,7 +352,8 @@ class MoveTo(
     val toLevel: Int,
     private val forceDirection: Direction? = null,
     ignoreProjectiles: Boolean = false,
-    private val allowBlocking: Boolean = true
+    private val allowBlocking: Boolean = true,
+    private val allowAttack: Boolean = true
 ) : MapAwareAction {
     private val routeTo = RouteTo(params = RouteTo.Param(
         whatToAvoid = RouteTo.Param.makeIgnoreProjectiles(ignoreProjectiles)))
@@ -464,6 +467,7 @@ class MoveTo(
 
         return if (!arrived) {
             routeTo.routeTo(state, exits, RouteTo.RouteParam(allowBlock = allowBlocking,
+                allowAttack = allowAttack,
                 overrideMapCell = overrideMapCell)
             )
         } else {

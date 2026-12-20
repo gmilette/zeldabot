@@ -33,7 +33,6 @@ class NavUtilTest {
         val from = FramePoint(117, 96)
         val zstar = ZStar(map)
         val target = FramePoint(87, 96)
-        zstar.customizer.setEnemy(from, target)
         // (117, 96) to next (118, 96) [(87, 96)]
 
         val route = zstar.route(
@@ -61,12 +60,12 @@ class NavUtilTest {
             FramePoint(110, 32),
 //            FramePoint(97, 32)
         )
-        cell.zstar.customizer.setEnemyCosts(start, enemies)
+        val costs = cell.zstar.customizer.customize(ZStar.ZRouteParam(start = start, targets = emptyList(), enemies = enemies))
 //        for (enemy in enemies) {
 //            cell.zstar.setEnemy(start, enemy)
 //        }
 
-        val near = NearestSafestPoint.nearestSafePoints(FramePoint(101, 32), cell.zstar.costsF, cell.zstar.passable())
+        val near = NearestSafestPoint.nearestSafePoints(FramePoint(101, 32), costs, cell.zstar.passable())
         val a = 1
     }
 
@@ -215,7 +214,7 @@ class NavUtilTest {
             }
         }
 
-        zstar.costsF.write("check_1192_rzstar_costs") { v, x, y ->
+        Map2d(zstar.costsF.map.map { it.toMutableList() }).write("check_1192_rzstar_costs") { v, x, y ->
             val pt = FramePoint(x, y)
             when {
                 (x == target.x && y == target.y) -> "T"
