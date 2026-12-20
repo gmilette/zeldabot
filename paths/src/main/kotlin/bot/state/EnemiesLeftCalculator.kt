@@ -1,5 +1,6 @@
 package bot.state
 
+import bot.state.oam.EnemyObjectTypes
 import nintaco.api.API
 import util.d
 
@@ -13,6 +14,15 @@ class EnemiesLeftCalculator(api: API) {
 
     private val allDeadInDungeon = roomAllDead != 0
 
+    private fun isLivingMonster(type: Int): Boolean =
+        type != 0 && type !in EnemyObjectTypes.bubbles && type < EnemyObjectTypes.trap1
+
+    fun livingMonsters(enemies: List<Agent>): Int =
+        enemies.filter { isLivingMonster(it.type) }.distinctBy { it.slot }.size
+
+    private fun allEnemiesDeadInDungeon(tolerance: Int, enemies: List<Agent>): Boolean =
+        allDeadInDungeon || (tolerance > 0 && livingMonsters(enemies) <= tolerance)
+
     /**
      * Note: does not work for Lamnola and a few other enemies. use [allDeadInDungeon] unless you want to
      * take into account tolerance
@@ -24,10 +34,10 @@ class EnemiesLeftCalculator(api: API) {
         return roomObjCount == 0 || roomKillCount + tolerance >= roomObjCount
     }
 
-    fun allDead(level: Int = 0, tolerance: Int = 0): Boolean =
+    fun allDead(enemies: List<Agent>, level: Int = 0, tolerance: Int = 0): Boolean =
         if (level == 0) {
             allEnemiesDeadInOverworld(tolerance)
         } else {
-            allDeadInDungeon
+            allEnemiesDeadInDungeon(tolerance, enemies)
         }
 }
