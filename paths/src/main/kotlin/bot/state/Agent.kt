@@ -3,6 +3,7 @@ package bot.state
 import bot.state.map.Direction
 import bot.state.map.MapConstants
 import bot.state.map.MovingDirection
+import bot.state.oam.EnemyObjectTypes
 import bot.state.oam.MonstersOverworld
 import bot.state.oam.TileAttribute
 import bot.state.oam.swordDir
@@ -74,6 +75,9 @@ data class Agent(
 
     val hurt: Boolean
         get() = state == EnemyState.Alive && type > 0 && maxHp > 0 && hp > 0 && hp < maxHp
+
+    val isStunned: Boolean
+        get() = stunnedLeft > 0 && type !in EnemyObjectTypes.stunImmune
 
     val rect by lazy { point.toRect() }
 
