@@ -88,7 +88,12 @@ class GridCustomizer(
         // it takes about 4 to turn around
         val enemies = enemies.map { progress(it, progress) }
         val projectiles = projectiles.map { progress(it, progress) }
-        val inFrontOf = RouteToGetInFrontOf.getInFrontOfGrids(enemies.agents(), projectiles.agents())
+        // we may want to leave out in front of grids
+        val ADD_ENEMY_IN_FRONT = true
+        val inFrontOf = RouteToGetInFrontOf.getInFrontOfGrids(
+            if (ADD_ENEMY_IN_FRONT) enemies.agents() else emptyList(),
+            projectiles.agents()
+        )
         val enemyRect = (enemies + projectiles + inFrontOf) //.map { it.toRect() }
 
 //        setEnemyCostsAll(costsF, enemyRect)
@@ -97,7 +102,8 @@ class GridCustomizer(
 
     private fun progress(pt: FramePoint, progress: Int): FramePoint {
         val agent = pt.agent ?: return pt
-        return MovementPrediction.progress(agent, progress).point
+        val predicted = MovementPrediction.progress(agent, progress)
+        return predicted.point.copy(agent = predicted)
     }
 
     private fun setEnemyCostsAll(costsF: CostMap, enemy: List<FramePoint>) {
