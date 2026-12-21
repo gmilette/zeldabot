@@ -4,8 +4,6 @@ import bot.state.*
 import bot.state.map.MapConstants
 import bot.state.map.andAHalf
 import bot.state.map.grid
-import bot.state.oam.spiderClaw
-import bot.state.oam.spiderClaw2
 import bot.state.oam.spiderHeadOpen
 import bot.state.oam.spiderHeadOpening
 import util.d
@@ -67,9 +65,14 @@ class KillArrowSpider : Action {
 
 // start 8_62_m_b
 fun killSpider(): Action {
-    return DecisionAction(EnsureHaveArrows(emergeAndKill()), Optional(HideFromSpider())) { state ->
+    return NoEscapeAction(DecisionAction(EnsureHaveArrows(emergeAndKill()), Optional(HideFromSpider())) { state ->
         (state.vulnerable() || state.aliveEnemies.isEmpty())
-    }
+    })
+}
+
+class NoEscapeAction(wrapped: Action) : WrappedAction(wrapped) {
+    override val escapeActionEnabled: Boolean
+        get() = false
 }
 
 class EnsureHaveArrows(val action: Action) : WrappedAction(action) {
@@ -85,27 +88,29 @@ private fun emergeAndKill(): Action {
         allowBlock = true, // but if spider head isn't open, do block
         targetOnly = listOf(spiderHeadOpen, spiderHeadOpening))
 //        targetOnly = listOf(spiderHeadOpen, spiderHeadOpening, spiderClaw2, spiderClaw))
-    // can't attack from hiding
     return DecisionAction(Optional(emerge), kill) { state ->
         state.frameState.link.point.toRect().intersect(KillArrowSpider.KillArrowSpiderData.safeArea.toRect())
     }
 }
-
-// either
-// 1. hide
-// 2. get into vertical position
-// 3. shoot!
 
 private fun MapLocationState.vulnerable(): Boolean = frameState.enemiesUncombined
     .any { it == spiderHeadOpen || it == spiderHeadOpening }
 
 class HideFromSpider : Action {
     private val goTo = InsideNav(KillArrowSpider.KillArrowSpiderData.safeArea, tag = "hide from spider", allowAttack = false)
+    private val doNothing = DoNothing()
+
+    private val goToAndStay = DecisionAction(goTo, doNothing) { state ->
+        state.awayFromSafeArea()
+    }
+
     override fun complete(state: MapLocationState): Boolean {
-        return goTo.complete(state)
+        return goToAndStay.complete(state)
     }
 
     override fun nextStep(state: MapLocationState): GamePad {
-        return goTo.nextStep(state)
+        return goToAndStay.nextStep(state)
     }
 }
+
+private fun MapLocationState.awayFromSafeArea() = !link.safeInLevelDoorway()

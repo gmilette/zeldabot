@@ -4,7 +4,6 @@ import bot.plan.action.routeto.RouteToGetInFrontOf
 import bot.plan.zstar.ZStar.Companion.HIGH_COST
 import bot.plan.zstar.ZStar.Companion.OFF_HIGHWAY_COST
 import bot.plan.zstar.ZStar.Companion.nearEnemyCost
-import bot.plan.zstar.ZStar.Companion.onEnemyCost
 import bot.plan.zstar.ZStar.ZRouteParam
 import bot.state.*
 import bot.state.map.Direction
@@ -56,8 +55,14 @@ class PassableGridCustomizer(
 }
 
 class GridCustomizer(
-    val initialMap: CostMap
+    val initialMap: CostMap,
+    isLevel: Boolean = false
 ) {
+    private val minDangerX = if (isLevel) LevelObjectBounds.SAFE_MAX_X + 1 else 0
+    private val maxDangerX = if (isLevel) LevelObjectBounds.SAFE_MIN_X - 1 else Int.MAX_VALUE
+    private val minDangerY = if (isLevel) LevelObjectBounds.SAFE_MAX_Y + 1 else 0
+    private val maxDangerY = if (isLevel) LevelObjectBounds.SAFE_MIN_Y - 1 else Int.MAX_VALUE
+
     fun customize(param: ZRouteParam): CostMap {
         val costsF = initialMap.copy()
         setEnemyCostsByIntersect(costsF, param.enemies, param.projectiles, 0)
@@ -132,10 +137,14 @@ class GridCustomizer(
     }
 
     fun CostMap.addAround(point: FramePoint, reach: Int, amount: Int) {
-        val yStart = (point.y - reach).coerceAtLeast(0)
-        val yEnd = (point.y + reach).coerceAtMost(maxY - 1)
-        val xStart = (point.x - reach).coerceAtLeast(0)
-        val xEnd = (point.x + reach).coerceAtMost(maxX - 1)
+        val yStart = (point.y - reach).coerceAtLeast(minDangerY)
+        val yEnd = (point.y + reach).coerceAtMost(minOf(maxY - 1, maxDangerY))
+        val xStart = (point.x - reach).coerceAtLeast(minDangerX)
+        val xEnd = (point.x + reach).coerceAtMost(minOf(maxX - 1, maxDangerX))
+//        val yStart = (point.y - reach).coerceAtLeast(0)
+//        val yEnd = (point.y + reach).coerceAtMost(maxY - 1)
+//        val xStart = (point.x - reach).coerceAtLeast(0)
+//        val xEnd = (point.x + reach).coerceAtMost(maxX - 1)
         for (y in yStart..yEnd) {
             val row = map[y]
             for (x in xStart..xEnd) {

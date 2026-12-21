@@ -1,8 +1,10 @@
-- do not add comments
+- do not edit code unless I ask you to
+
+- when you generate code do not add comments
 
   This means no KDoc, no header blocks, no section banners, no restating what the
   next line does. Name things well instead. The same applies to text the code
-  generates: reports, console output and HTML show numbers, not essays about
+  generates: reports, console output and HTML show numbers, no essays about
   methodology. Rationale that a reader genuinely needs goes in a markdown file, not
   inline.
 

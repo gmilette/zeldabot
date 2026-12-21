@@ -21,6 +21,8 @@ object AttackActionBlockDecider {
      * return null if no action should be taken
      */
     fun blockReflex(state: MapLocationState, enemies: List<Agent>): GamePad? {
+        if (state.frameState.isLevel && state.link.safeInLevelDoorway()) return null
+
         val hasMagicShield = state.frameState.inventory.inventoryItems.hasMagicShield
         val blockableProjectiles = state.projectiles.filter { blockable(hasMagicShield, it) }
         val framesUntilHit = framesUntilEnemyContact(
