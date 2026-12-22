@@ -85,7 +85,20 @@ class KillRhino(private val params: RhinoStrategyParameters = RhinoStrategyParam
 
     override fun path(): List<FramePoint> = routeTo.route?.path ?: emptyList()
 
+    private val criteria = DeadForAWhile(limit = 100, reset = true) {
+        it.clearedWithMinIgnoreLoot(0).also {result ->
+            if (result) {
+                d { " $result DONE!!! num alive: ${it.frameState.enemies.filter { it.state == EnemyState.Alive }.size} "}
+                it.frameState.logAliveEnemies()
+            }
+        }
+    }
+
     override fun complete(state: MapLocationState): Boolean = criteria(state)
+
+    override fun reset() {
+        criteria.frameCount = 0
+    }
 
     private val stateTracker = RhinoStateTracker()
 
@@ -528,15 +541,6 @@ fun MapLocationState.rhino(): Agent? =
     // pick the left most head
     frameState.enemies.filter { it.y != 187 && head.contains(it.tile) }.minByOrNull { it.x }
 
-private val criteria = DeadForAWhile(limit = 100, reset = true) {
-    it.clearedWithMinIgnoreLoot(0).also {result ->
-        if (result) {
-            d { " $result DONE!!! num alive: ${it.frameState.enemies.filter { it.state == EnemyState.Alive }.size} "}
-            it.frameState.logAliveEnemies()
-        }
-    }
-}
-
 private val eatingHead = 0xF2
 private val eatingHeadDown = 0xF8
 private val eatingUp = 0xFE
@@ -622,6 +626,7 @@ class CompleteIfSeeTileOrHeartChange(private val tileToLookFor: Int = bigHeart, 
 
     override fun reset() {
         initial = null
+        wrapped.reset()
     }
 
     override fun complete(state: MapLocationState): Boolean =
