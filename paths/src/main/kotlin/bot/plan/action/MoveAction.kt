@@ -117,10 +117,10 @@ class CompleteIfMapChangesTo(private val wrapped: Action, val to: MapLoc) : Acti
 
 fun completeIfHaveFullBombs(wrapped: Action) = completeIfHaveBombs(wrapped, 8)
 
-fun completeIfHaveEnoughBombs(wrapped: Action) = completeIfHaveBombs(wrapped, 4)
+fun completeIfHaveEnoughBombs(wrapped: Action) = completeIfHaveBombs(wrapped, 6)
 
 fun completeIfHaveBombs(wrapped: Action, minBombs: Int = 0): Action = CompleteIf(wrapped) {
-    frameState.inventory.numBombs > minBombs
+    frameState.inventory.numBombs >= minBombs
 }
 
 fun completeIfHaveEnemies(wrapped: Action): Action = CompleteIf(wrapped, "have enemies") { hasEnemies }
