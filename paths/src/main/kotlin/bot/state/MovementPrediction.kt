@@ -59,7 +59,7 @@ object MovementPrediction {
 
     private const val DEFAULT_PX_PER_FRAME = 0.5
 
-    private val stationaryTypes = setOf(EnemyObjectTypes.tektite1, EnemyObjectTypes.tektite2, EnemyObjectTypes.boulder)
+    private val stationaryTypes = setOf(EnemyObjectTypes.tektite1, EnemyObjectTypes.tektite2, EnemyObjectTypes.boulder, EnemyObjectTypes.wizzrobeRed)
 
     fun movement(agent: Agent?, frames: Int, cycle: StunCycle = StunCycleDetector.UNKNOWN): Int {
         val agent = agent ?: return frames

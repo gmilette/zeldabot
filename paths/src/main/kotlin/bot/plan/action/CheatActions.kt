@@ -27,8 +27,8 @@ fun cheatGetKey(): Action = ActionOnce { state ->
     }
 }
 
-fun cheatBombs() : Action  = ActionOnce { state ->
-    if (state.frameState.inventory.numBombs < 4) {
+fun cheatBombs(limit: Int = 4) : Action  = ActionOnce { state ->
+    if (state.frameState.inventory.numBombs < limit) {
         file.write(state.frameState.level, state.frameState.mapLoc, state.frameState.currentFrame, "bomb", "set bomb to 4", state.frameState.inventory.numBombs)
     }
     state.frameState.inventory.setBombs()
@@ -79,3 +79,19 @@ val EnoughForArrow
     get() = cheatRupee("arrow", 88)
 val EnoughForBait
     get() = cheatRupee("bait", 80)
+
+class EnsureHaveBombs(action: Action) : WrappedAction(action) {
+    companion object {
+        private const val REFILL_AT = 1
+    }
+
+    override fun nextStep(state: MapLocationState): GamePad {
+        val inventory = state.frameState.inventory
+        if (inventory.numBombs <= REFILL_AT) {
+            file.write(state.frameState.level, state.frameState.mapLoc, state.frameState.currentFrame, "bomb", "refill bombs", inventory.numBombs)
+            inventory.setBombs()
+        }
+        return super.nextStep(state)
+    }
+}
+

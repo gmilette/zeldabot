@@ -56,7 +56,7 @@ fun FramePoint.attackPoints(): List<FramePoint> {
 
 // Kill until the big heart appears of heart container goes up (if link happens to be on top and it never appears)
 val killRhinoCollectSeeHeart: Action
-    get() = CompleteIfSeeTileOrHeartChange(wrapped = KillRhino())
+    get() = CompleteIfSeeTileOrHeartChange(wrapped = EnsureHaveBombs(KillRhino()))
 
 // assume switched to arrow
 class KillRhino(private val params: RhinoStrategyParameters = RhinoStrategyParameters()) : Action {
