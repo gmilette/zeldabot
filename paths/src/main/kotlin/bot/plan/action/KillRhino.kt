@@ -86,12 +86,7 @@ class KillRhino(private val params: RhinoStrategyParameters = RhinoStrategyParam
     override fun path(): List<FramePoint> = routeTo.route?.path ?: emptyList()
 
     private val criteria = DeadForAWhile(limit = 100, reset = true) {
-        it.clearedWithMinIgnoreLoot(0).also {result ->
-            if (result) {
-                d { " $result DONE!!! num alive: ${it.frameState.enemies.filter { it.state == EnemyState.Alive }.size} "}
-                it.frameState.logAliveEnemies()
-            }
-        }
+        it.rhino() == null && it.frameState.enemies.none { enemy -> enemy.type in EnemyObjectTypes.dodongos }
     }
 
     override fun complete(state: MapLocationState): Boolean = criteria(state)

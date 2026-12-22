@@ -357,11 +357,8 @@ object ZeldaPlan {
             down
             down
             right
-            right
-            right
-            left
-            left
-            left
+            routeTo(126) // farm for bombs along the way
+            routeTo(123)
             cheatBombs
 //            rightIfNeedBombs
 //            rightIfNeedBombs
