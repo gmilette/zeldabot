@@ -153,8 +153,9 @@ narrows the spread; it does not remove the need for n≈30.
 
 ## How many trials
 
-At the measured CV ≈ 0.45 and n = 30 per arm, this detects roughly a **33% change** in
-frames-to-clear (α .05, power .8). For clear rate, 60% → 90% needs about 33 per arm.
+At the measured CV ≈ 0.45 and n = 30 per arm, this detects roughly a **40% change** in
+frames-to-clear (α .01, the bar the report uses, power .8). For clear rate, 60% → 90%
+needs about 52 per arm at α .01.
 30 finds large effects only — the report prints its own sensitivity, read it before
 concluding anything. To see smaller effects, raise `trials`.
 

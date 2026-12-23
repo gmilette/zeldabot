@@ -144,7 +144,7 @@ How to read the output:
 
 - **Faster:** the metric chosen in step 2 improved with p < 0.01, the bar `analyzeAb` uses.
 - **Failure fixed:** a death or stall seen repeatedly in the baseline no longer happens over at least as many tries (test it with the room or level run, not repeated `all` runs), and the logs show the new behaviour is the reason.
-- **Mechanism shown:** the effect is too small for the trial count to detect (30 per arm only finds changes of about a third), but a direct count of the wasted behaviour clearly fell and frames did not get worse. Log it as "speed not proven".
+- **Mechanism shown:** the effect is too small for the trial count to detect (30 per arm only finds changes of about 40%, at the usual spread), but a direct count of the wasted behaviour clearly fell and frames did not get worse. Log it as "speed not proven".
 
 A single `all` run can't prove a speedup. If that is the only test available and the run shows the intended behaviour with no new failure, log the change as "speed not proven".
 
