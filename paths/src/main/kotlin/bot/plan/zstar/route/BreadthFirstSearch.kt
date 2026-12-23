@@ -239,7 +239,7 @@ class BreadthFirstSearch(
                     if (RouteTimings.enabled) {
                         rejectedUnsafe.add(neighbor.copy(direction = current.point.dirTo(neighbor)) to depth)
                     }
-                    d { " do not explore "}
+                    d(DEBUG_B) { " do not explore $neighbor" }
                 }
             }
         }
