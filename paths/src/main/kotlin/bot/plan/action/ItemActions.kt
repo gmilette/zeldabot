@@ -13,11 +13,10 @@ import util.ZRandom
 
 class SwitchToItem(private val inventoryPosition: () -> Int = { Inventory.Selected.candle }) : Action {
 
-    private var pressCountdown = 0
-    private var last: GamePad = GamePad.None
+    private var framesClosed = 0
 
     override fun complete(state: MapLocationState): Boolean =
-        selectedItem(state)// && pressCountdown <= 0
+        selectedItem(state) && state.frameState.inventory.isItemMenuOpen
 
     private fun selectedItem(state: MapLocationState): Boolean =
         state.frameState.inventory.selectedItem == inventoryPosition() // how does this map
@@ -48,6 +47,11 @@ class SwitchToItem(private val inventoryPosition: () -> Int = { Inventory.Select
                     .selectedItem
             } try to select ${inventoryPosition()}"
         }
+        val menu = state.frameState.inventory.itemMenu
+        if (!state.frameState.inventory.isItemMenuOpen) {
+            framesClosed = if (menu == ItemMenuOpener.closed) framesClosed + 1 else 0
+            return ItemMenuOpener.press(menu, framesClosed)
+        }
         // this is weird, link cannot just keep pressing left for right, it has to
         // press none inbetween sometimes. Whatever this works
         return if (selectedItem(state) || ZRandom.nextBoolean()) {
@@ -67,6 +71,15 @@ class SwitchToItem(private val inventoryPosition: () -> Int = { Inventory.Select
 
     override val name: String
         get() = "SwitchToItem to ${inventoryPosition()}"
+}
+
+object ItemMenuOpener {
+    const val closed = 0
+    private const val retryEvery = 10
+    private const val holdStart = 2
+
+    fun press(itemMenu: Int, framesClosed: Int): GamePad =
+        if (itemMenu == closed && framesClosed % retryEvery in 1..holdStart) GamePad.Start else GamePad.None
 }
 
 class SwitchToItemConditionally(private val inventoryPosition: () -> Int = { Inventory.Selected.candle }) : Action {
