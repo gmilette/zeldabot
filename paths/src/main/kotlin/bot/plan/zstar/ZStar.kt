@@ -82,7 +82,7 @@ class ZStar(
     // if the created route doesn't actually go to the target, just return an empty one
     // could return a RouteResult with boolean "found target"
 
-    val customizer = GridCustomizer(initialMap)
+    val customizer = GridCustomizer(initialMap, isLevel)
     val passableCustomizer = PassableGridCustomizer(initialPassable, neighborFinder)
 
     data class ZRouteParam(

@@ -35,11 +35,12 @@ class KillHandsInLevel7 : Action {
 
     private val criteria = DeadForAWhile(limit = 50) {
 //        lastAction != "SAFE" && it.clearedWithMinIgnoreLoot(0) // leave no enemies
-        lastAction != "SAFE" && it.frameState.enemiesLeftCalculator.allDead(level = it.frameState.level)
+        lastAction != "SAFE" && it.frameState.enemiesLeftCalculator.allDead(it.frameState.enemies, level = it.frameState.level)
     }
 
     // need to wait to make sure they are killed maybe
-    override fun complete(state: MapLocationState): Boolean = criteria(state)
+    override fun complete(state: MapLocationState): Boolean =
+        state.frameState.isOverworld || criteria(state)
 
     private val MapLocationState.handActive: Boolean
         get() = this.frameState.enemies.any { (it.tile == grabbyHands || it.tile == grabbyHands2)  && it.state == EnemyState.Alive }
@@ -90,6 +91,11 @@ class KillHandsInLevel7 : Action {
 
     override val name: String
         get() = "killHandsInLevel7 $lastAction ${criteria.frameCount}"
+}
+
+class ActionCompleteIfHaveTriforce(action: Action, private val level: Int = 7) : WrappedAction(action) {
+    override fun complete(state: MapLocationState): Boolean =
+        state.frameState.inventory.hasTriforce(level) || super.complete(state)
 }
 
 object KillHandsLevel7Data {

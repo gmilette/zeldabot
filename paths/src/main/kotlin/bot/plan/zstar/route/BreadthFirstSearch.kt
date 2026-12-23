@@ -135,6 +135,9 @@ class BreadthFirstSearch(
         safeFirst: Boolean = true,
     ): PathResult {
         val queue = PriorityQueue<SearchNode>( compareBy { it.cost })
+        // Keyed on (x, y, dir) without arrival time: the cheapest arrival claims a cell even though
+        // danger (costAt) and goals depend on depth.
+        // This sounds acceptable, but if we want to change see https://github.com/gmilette/zeldabot/pull/20
         val visited = TreeSet(framePointComparator)
         val foundPaths = mutableListOf<FoundPath>()
         val defaultFoundSafe = !safeFirst
@@ -236,7 +239,7 @@ class BreadthFirstSearch(
                     if (RouteTimings.enabled) {
                         rejectedUnsafe.add(neighbor.copy(direction = current.point.dirTo(neighbor)) to depth)
                     }
-                    d { " do not explore "}
+                    d(DEBUG_B) { " do not explore $neighbor" }
                 }
             }
         }

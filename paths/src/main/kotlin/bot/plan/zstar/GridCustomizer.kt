@@ -4,7 +4,6 @@ import bot.plan.action.routeto.RouteToGetInFrontOf
 import bot.plan.zstar.ZStar.Companion.HIGH_COST
 import bot.plan.zstar.ZStar.Companion.OFF_HIGHWAY_COST
 import bot.plan.zstar.ZStar.Companion.nearEnemyCost
-import bot.plan.zstar.ZStar.Companion.onEnemyCost
 import bot.plan.zstar.ZStar.ZRouteParam
 import bot.state.*
 import bot.state.map.Direction
@@ -56,8 +55,14 @@ class PassableGridCustomizer(
 }
 
 class GridCustomizer(
-    val initialMap: CostMap
+    val initialMap: CostMap,
+    isLevel: Boolean = false
 ) {
+    private val minDangerX = if (isLevel) LevelObjectBounds.SAFE_MAX_X + 1 else 0
+    private val maxDangerX = if (isLevel) LevelObjectBounds.SAFE_MIN_X - 1 else Int.MAX_VALUE
+    private val minDangerY = if (isLevel) LevelObjectBounds.SAFE_MAX_Y + 1 else 0
+    private val maxDangerY = if (isLevel) LevelObjectBounds.SAFE_MIN_Y - 1 else Int.MAX_VALUE
+
     fun customize(param: ZRouteParam): CostMap {
         val costsF = initialMap.copy()
         setEnemyCostsByIntersect(costsF, param.enemies, param.projectiles, 0)
@@ -88,7 +93,12 @@ class GridCustomizer(
         // it takes about 4 to turn around
         val enemies = enemies.map { progress(it, progress) }
         val projectiles = projectiles.map { progress(it, progress) }
-        val inFrontOf = RouteToGetInFrontOf.getInFrontOfGrids(enemies.agents(), projectiles.agents())
+        // we may want to leave out in front of grids
+        val ADD_ENEMY_IN_FRONT = true
+        val inFrontOf = RouteToGetInFrontOf.getInFrontOfGrids(
+            if (ADD_ENEMY_IN_FRONT) enemies.agents() else emptyList(),
+            projectiles.agents()
+        )
         val enemyRect = (enemies + projectiles + inFrontOf) //.map { it.toRect() }
 
 //        setEnemyCostsAll(costsF, enemyRect)
@@ -97,7 +107,8 @@ class GridCustomizer(
 
     private fun progress(pt: FramePoint, progress: Int): FramePoint {
         val agent = pt.agent ?: return pt
-        return MovementPrediction.progress(agent, progress).point
+        val predicted = MovementPrediction.progress(agent, progress)
+        return predicted.point.copy(agent = predicted)
     }
 
     private fun setEnemyCostsAll(costsF: CostMap, enemy: List<FramePoint>) {
@@ -126,10 +137,14 @@ class GridCustomizer(
     }
 
     fun CostMap.addAround(point: FramePoint, reach: Int, amount: Int) {
-        val yStart = (point.y - reach).coerceAtLeast(0)
-        val yEnd = (point.y + reach).coerceAtMost(maxY - 1)
-        val xStart = (point.x - reach).coerceAtLeast(0)
-        val xEnd = (point.x + reach).coerceAtMost(maxX - 1)
+        val yStart = (point.y - reach).coerceAtLeast(minDangerY)
+        val yEnd = (point.y + reach).coerceAtMost(minOf(maxY - 1, maxDangerY))
+        val xStart = (point.x - reach).coerceAtLeast(minDangerX)
+        val xEnd = (point.x + reach).coerceAtMost(minOf(maxX - 1, maxDangerX))
+//        val yStart = (point.y - reach).coerceAtLeast(0)
+//        val yEnd = (point.y + reach).coerceAtMost(maxY - 1)
+//        val xStart = (point.x - reach).coerceAtLeast(0)
+//        val xEnd = (point.x + reach).coerceAtMost(maxX - 1)
         for (y in yStart..yEnd) {
             val row = map[y]
             for (x in xStart..xEnd) {

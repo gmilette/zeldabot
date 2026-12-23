@@ -3,19 +3,21 @@ package util
 import bot.ZeldaBot
 import co.touchlab.kermit.CommonWriter
 import co.touchlab.kermit.Logger
-import co.touchlab.kermit.LogWriter
-import co.touchlab.kermit.Message
 import co.touchlab.kermit.MessageStringFormatter
 import co.touchlab.kermit.Severity
-import co.touchlab.kermit.Tag
+import java.lang.invoke.MethodHandles
 
 object LoggerOverride {
     val log: Boolean
         get() = ZeldaBot.log
 
-//    private val allowed = mutableListOf("bot.state.SecretTriggeredDetector")
-    private val allowed = mutableListOf("")
-    private val denied = mutableListOf(
+    /** Only show logs from these classes/packages (prefix match). If empty, all are shown. */
+    private val allowed = listOf<String>(
+//        "bot.state.SecretTriggeredDetector",
+    )
+
+    /** Hide logs from these classes/packages (prefix match). */
+    private val denied = listOf(
         //"bot.state.oam.OamStateReasoner",
 //        "bot.plan.zstar.ZStar",
 //        "bot.plan.action.routeto.RouteToGetInFrontOf",
@@ -25,79 +27,52 @@ object LoggerOverride {
         "bot.state.InventoryReader",
         "bot.plan.action.routeto.RouteToGetInFrontOf")
 
-    /** Only show logs from these packages (prefix match). If empty, all packages are shown. */
-    fun allow(vararg packages: String) = apply { allowed.addAll(packages) }
-
-    /** Hide logs from these packages (prefix match). */
-    fun deny(vararg packages: String) = apply { denied.addAll(packages) }
+    internal fun isAllowed(name: String): Boolean =
+        denied.none { name.startsWith(it) } &&
+            (allowed.isEmpty() || allowed.any { name.startsWith(it) })
 
     fun init() {
-        Logger.setLogWriters(FilteringLogWriter(allowed, denied, CommonWriter(ZFormatter())))
+        Logger.setLogWriters(CommonWriter(ZFormatter()))
     }
 }
 
-private fun callerPackage(): String =
-    Thread.currentThread().stackTrace
-        .map { it.className }
-        .firstOrNull { cls ->
-            !cls.startsWith("co.touchlab.kermit") &&
-            !cls.startsWith("util.") &&
-            !cls.startsWith("java.") &&
-            !cls.startsWith("sun.") &&
-            !cls.startsWith("kotlin.")
-        }
-        ?.substringBefore('$')
-        ?: ""
+/** The name to print for a calling class, and whether its logs are shown. */
+@PublishedApi
+internal class LogSource(val name: String, val enabled: Boolean)
 
-private class FilteringLogWriter(
-    private val allowed: List<String>,
-    private val denied: List<String>,
-    private val delegate: LogWriter,
-) : LogWriter() {
-    override fun isLoggable(tag: String, severity: Severity): Boolean {
-        val pkg = callerPackage()
-        if (denied.isNotEmpty() && denied.any { pkg.startsWith(it) }) return false
-//        if (pkg.contains("OamState") || pkg.contains("DirectionByMemoryLookup")) return true else return false
-        if (allowed.isNotEmpty()) {
-            if (allowed.any { pkg.startsWith(it) }) {
-                return true
-            } else {
-                return false
-            }
-        }
-        return true
+/** Computed once per calling class. */
+@PublishedApi
+internal object LogSources : ClassValue<LogSource>() {
+    override fun computeValue(type: Class<*>): LogSource {
+        val name = type.name.substringBefore('$')
+        return LogSource(name, LoggerOverride.isAllowed(name))
     }
-
-    override fun log(severity: Severity, message: String, tag: String, throwable: Throwable?) =
-        delegate.log(severity, message, tag, throwable)
 }
 
 private class ZFormatter : MessageStringFormatter {
-    override fun formatMessage(severity: Severity?, tag: Tag?, message: Message): String {
-        val pkg = callerPackage()
-        val derivedTag = if (pkg.isNotEmpty()) Tag(pkg) else tag
-        return super.formatMessage(severity, derivedTag, message)
-    }
-
     override fun formatSeverity(severity: Severity): String = ""
 }
 
-inline fun v(message: () -> String) = log { Logger.v(message()) }
+inline fun v(message: () -> String) = log { tag -> Logger.v(message(), tag = tag) }
 
-inline fun d(enabled: Boolean, message: () -> String) = log { if (enabled) Logger.d( message()) }
+inline fun d(enabled: Boolean, message: () -> String) = log { tag -> if (enabled) Logger.d(message(), tag = tag) }
 
-inline fun d(t: Throwable? = null, message: () -> String) = log { Logger.d( message()) }
+inline fun d(t: Throwable? = null, message: () -> String) = log { tag -> Logger.d(message(), t, tag) }
 
-inline fun i(t: Throwable? = null, message: () -> String) = log { Logger.i(message()) }
+inline fun i(t: Throwable? = null, message: () -> String) = log { tag -> Logger.i(message(), t, tag) }
 
-inline fun w(t: Throwable? = null, message: () -> String) = log { Logger.w(message()) }
+inline fun w(t: Throwable? = null, message: () -> String) = log { tag -> Logger.w(message(), t, tag) }
 
-inline fun e(t: Throwable? = null, message: () -> String) = log { Logger.e( message()) }
+inline fun e(t: Throwable? = null, message: () -> String) = log { tag -> Logger.e(message(), t, tag) }
 
-/** @suppress */
+/**
+ * Must stay inline: lookupClass() returns the class this code is inlined into, i.e. the caller.
+ * @suppress
+ */
 @PublishedApi
-internal inline fun log(block: () -> Unit) {
+internal inline fun log(block: (tag: String) -> Unit) {
     if (LoggerOverride.log) {
-        block()
+        val source = LogSources.get(MethodHandles.lookup().lookupClass())
+        if (source.enabled) block(source.name)
     }
 }

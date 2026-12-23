@@ -55,6 +55,7 @@ class KillAll(
     private var forceBPress = 0
 
     private var frameCount = 0
+    private var livingMonstersSeen = false
     private var waitAfterPressing = 0
 
     // just be sure everything is dead and not just slow to move
@@ -74,10 +75,16 @@ class KillAll(
         get() = "KILL ALL $waitAfterAllKilled ${if (numberLeftToBeDead > 0) "until $numberLeftToBeDead" else ""} ${ignoreUntilOnly.size} ${this.lookForBombs.ifTrue("*Bombs")} "
 
     private fun killedAllEnemies(state: MapLocationState): Boolean {
-        // unkillable should be zora and sun even though you can kill zora
-        val numBubbles = state.frameState.enemies.filter { it.tile == sun2 || it.tile == sun1 }.size
-        val tolerance = numberLeftToBeDead + numBubbles + centerEnemies(state)
-        val allDead = state.frameState.enemiesLeftCalculator.allDead(level = state.frameState.level, tolerance = tolerance)
+        val calculator = state.frameState.enemiesLeftCalculator
+        if (calculator.livingMonsters(state.frameState.enemies) > 0) {
+            livingMonstersSeen = true
+        }
+        val tolerance = if (livingMonstersSeen) {
+            numberLeftToBeDead + centerEnemies(state)
+        } else {
+            0
+        }
+        val allDead = calculator.allDead(state.frameState.enemies, level = state.frameState.level, tolerance = tolerance)
         if (allDead) {
             d { " ALL DEAD!"}
         } else {

@@ -26,10 +26,12 @@ data class Metric(
             Metric("drainRatio", "Drain ratio (ticks/ep)", "ratio") {
                 if (it.damagedEvents > 0) it.rawHits.toDouble() / it.damagedEvents else 0.0
             },
-            Metric("totalFrames", "Decision frames", "frames") { it.totalFrames.toDouble() }
+            Metric("totalFrames", "Decision frames", "frames") { it.totalFrames.toDouble() },
+            Metric("elapsedFrames", "Elapsed frames", "frames") { it.elapsedFrames.toDouble() }
         )
 
         val primary = all.first { it.name == "damagePerKFrames" }
+        val speed = all.first { it.name == "elapsedFrames" }
         const val ALPHA = 0.01
     }
 }
@@ -112,8 +114,23 @@ data class AbReport(
     val outcome: OutcomeComparison,
     val bootstrapLow: Double,
     val bootstrapHigh: Double,
-    val detectableEffect: Double
+    val detectableEffect: Double?,
+    val speed: EffectEstimate
 )
+
+data class EffectEstimate(
+    val low: Double,
+    val high: Double,
+    val detectable: Double?
+)
+
+fun sensitivityText(detectable: Double?): String =
+    if (detectable == null) {
+        "not enough data to estimate (needs 2 or more finished trials per arm, with some spread)"
+    } else {
+        "detects a change of about %.0f%% or larger (spread of both arms, alpha %.2f, power 0.8)"
+            .format(detectable * 100, Metric.ALPHA)
+    }
 
 data class OutcomeRate(
     val label: String,
@@ -141,6 +158,7 @@ data class OutcomeComparison(
 )
 
 object AbAnalysis {
+    private const val Z_ALPHA_01_POWER_80 = 3.42
 
     fun read(file: File): List<TrialSummary> {
         require(file.exists()) {
@@ -169,6 +187,34 @@ object AbAnalysis {
             println("WARNING: ${file.name} had $bad unreadable entries, skipped")
         }
         return rows.filter { it.label.isNotBlank() }
+    }
+
+    fun select(
+        rows: List<TrialSummary>,
+        rooms: List<String> = emptyList(),
+        experiments: List<String> = emptyList(),
+        excludedRuns: List<String> = emptyList()
+    ): List<TrialSummary> = rows
+        .filter { rooms.isEmpty() || it.start in rooms }
+        .filter { experiments.isEmpty() || it.experiment in experiments }
+        .filter { it.runId !in excludedRuns }
+
+    private fun estimate(a: List<Double>, b: List<Double>): EffectEstimate {
+        val (low, high) = if (a.size > 2 && b.size > 2) Stats.bootstrapMedianDiff(a, b) else 0.0 to 0.0
+        return EffectEstimate(low, high, detectableChange(a, b))
+    }
+
+    private fun detectableChange(a: List<Double>, b: List<Double>): Double? {
+        if (a.size < 2 || b.size < 2) return null
+        val spread = squaredRelativeError(a) + squaredRelativeError(b)
+        return if (spread > 0) Z_ALPHA_01_POWER_80 * sqrt(spread) else null
+    }
+
+    private fun squaredRelativeError(values: List<Double>): Double {
+        val mean = values.mean()
+        if (mean == 0.0) return 0.0
+        val cv = values.sd() / mean
+        return cv * cv / values.size
     }
 
     private fun parse(o: JsonObject): TrialSummary {
@@ -222,6 +268,12 @@ object AbAnalysis {
         if (rooms.size > 1 && !roomsCombinedOnPurpose) {
             warnings += "the arms are not the same room ($rooms) - they are not comparable"
         }
+        val mixedExperiments = (a.rows + b.rows).groupBy { it.start }
+            .mapValues { (_, trials) -> trials.map { it.experiment }.distinct() }
+            .values.filter { it.size > 1 }
+        mixedExperiments.forEach {
+            warnings += "mixes experiments $it - they are not comparable, pass experiment=<name> to pick one"
+        }
         if (minOf(a.n, b.n) < 10) warnings += "fewer than 10 trials in an arm - only very large effects will show"
 
         val comparisons = Metric.all.mapNotNull { m ->
@@ -251,14 +303,8 @@ object AbAnalysis {
             deathPlacesB = b.deathPlaces
         )
 
-        val pa = a.cleared.map(Metric.primary.get)
-        val pb = b.cleared.map(Metric.primary.get)
-        val (lo, hi) = if (pa.size > 2 && pb.size > 2) Stats.bootstrapMedianDiff(pa, pb)
-        else 0.0 to 0.0
-
-        val cv = if (pa.isNotEmpty() && pa.mean() != 0.0) pa.sd() / pa.mean() else 0.0
-        val n = minOf(a.cleared.size, b.cleared.size)
-        val detectable = if (cv > 0 && n > 0) sqrt(2 * 2.8 * 2.8 * cv * cv / n) else 0.0
+        val primary = estimate(a.cleared.map(Metric.primary.get), b.cleared.map(Metric.primary.get))
+        val speed = estimate(a.cleared.map(Metric.speed.get), b.cleared.map(Metric.speed.get))
 
         val roomList = (a.rooms + b.rooms).distinct().sorted()
         val breakdown = roomList.map { room ->
@@ -304,7 +350,8 @@ object AbAnalysis {
             stratifiedP = stratifiedP,
             room = rooms.firstOrNull() ?: "?",
             warnings = warnings, fisherP = fisher, comparisons = comparisons, outcome = outcome,
-            bootstrapLow = lo, bootstrapHigh = hi, detectableEffect = detectable
+            bootstrapLow = primary.low, bootstrapHigh = primary.high, detectableEffect = primary.detectable,
+            speed = speed
         )
     }
 

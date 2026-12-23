@@ -3,6 +3,8 @@ package bot.plan.action
 import bot.state.Agent
 import bot.state.EnemyState
 import bot.state.FramePoint
+import bot.state.StunCycle
+import bot.state.toRect
 import bot.state.map.MovingDirection
 import bot.state.oam.EnemyObjectTypes
 import io.kotest.matchers.shouldBe
@@ -57,13 +59,31 @@ class AttackActionBlockDeciderTest {
         isThreat(enemy(116, 100, MovingDirection.UnknownOrStationary)) shouldBe true
     }
 
+    private fun framesUntilContact(agent: Agent, cycle: Int = 3): Int =
+        AttackActionBlockDecider.framesUntilEnemyContact(listOf(agent), link.toRect(), StunCycle(clockActive = false, stunCycle = cycle))
+
     @Test
-    fun `stunned enemy is not a threat`() {
-        isThreat(enemy(84, 100, MovingDirection.Right, stunnedLeft = 5)) shouldBe false
+    fun `adjacent enemy that is not stunned makes contact now`() {
+        framesUntilContact(enemy(108, 100, MovingDirection.Left)) shouldBe 0
     }
 
     @Test
-    fun `stun immune enemy with a stun timer is a threat`() {
-        isThreat(enemy(84, 100, MovingDirection.Right, stunnedLeft = 5, type = EnemyObjectTypes.darknutRed)) shouldBe true
+    fun `adjacent enemy with a long stun cannot make contact until the stun ends`() {
+        framesUntilContact(enemy(108, 100, MovingDirection.Left, stunnedLeft = 16), cycle = 5) shouldBe 155
+    }
+
+    @Test
+    fun `adjacent enemy with its last stun tick makes contact within the cycle`() {
+        framesUntilContact(enemy(108, 100, MovingDirection.Left, stunnedLeft = 1), cycle = 3) shouldBe 3
+    }
+
+    @Test
+    fun `stun immune enemy with a stun timer makes contact now`() {
+        framesUntilContact(enemy(108, 100, MovingDirection.Left, stunnedLeft = 5, type = EnemyObjectTypes.darknutRed)) shouldBe 0
+    }
+
+    @Test
+    fun `stunned enemy moving toward link is still a threat`() {
+        isThreat(enemy(84, 100, MovingDirection.Right, stunnedLeft = 5)) shouldBe true
     }
 }

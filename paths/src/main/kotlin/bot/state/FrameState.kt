@@ -135,6 +135,7 @@ data class Inventory(
     val numKeys = api.readCPU(Addresses.numKeys)
     val hearts = api.readCPU(Addresses.heartContainers)
     val damage = api.readCPU(Addresses.heartContainersHalf)
+    val triforce by lazy { api.readCPU(Addresses.triforce) }
 
     val inventoryItems = InventoryItems(api)
     val heartCalc = HeartsStateCalculator(this)
@@ -175,6 +176,9 @@ data class Inventory(
             api.writeCPU(Addresses.numBombs, 8)
         }
     }
+
+    fun hasTriforce(level: Int): Boolean =
+        triforce and (1 shl (level - 1)) != 0
 
 //    fun addRupee(add: Int) {
 //        val current = numRupees

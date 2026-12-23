@@ -40,7 +40,7 @@ class Experiments(private val masterPlan: PlanMaker) {
             sword = ZeldaItem.WoodenSword)
 
         val three = Experiment("level3", "level3.save",
-            { masterPlan().getPlanAfter(Phases.lev(3)) },
+            { masterPlan().getPlanPhase(Phases.lev(3)) },
             addEquipment = false,
             sword = ZeldaItem.WhiteSword,
             rupees = 255,
@@ -117,7 +117,7 @@ class Experiments(private val masterPlan: PlanMaker) {
     )
 
     evaluation = listOf(
-            nine.copy(name = "level9plan", bombs = 4, keys = 4),
+            nine.copy(name = "level9plan", bombs = 8, keys = 4),
             eight.copy(name = "level8plan", bombs = 4, keys = 4),
             seven.copy(name = "level7plan", bombs = 4, keys = 4),
             six.copy(name = "level6plan", bombs = 4, keys = 4),

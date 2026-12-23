@@ -59,7 +59,7 @@ object MovementPrediction {
 
     private const val DEFAULT_PX_PER_FRAME = 0.5
 
-    private val stationaryTypes = setOf(EnemyObjectTypes.tektite1, EnemyObjectTypes.tektite2, EnemyObjectTypes.boulder)
+    private val stationaryTypes = setOf(EnemyObjectTypes.tektite1, EnemyObjectTypes.tektite2, EnemyObjectTypes.boulder, EnemyObjectTypes.wizzrobeRed)
 
     fun movement(agent: Agent?, frames: Int, cycle: StunCycle = StunCycleDetector.UNKNOWN): Int {
         val agent = agent ?: return frames
@@ -68,13 +68,11 @@ object MovementPrediction {
         return (pxPerFrame * frames.toDouble()).toInt()
     }
 
-    private val stunImmuneTypes = EnemyObjectTypes.stunImmune
-
     private val shooterTypes = EnemyObjectTypes.shooters
     private val blueShooterTypes = EnemyObjectTypes.blueShooters
 
     fun Agent.stunFramesRemaining(timers: StunCycle): Int =
-        if (stunnedLeft == 0 || type in stunImmuneTypes) 0
+        if (!isStunned) 0
         else timers.stunCycle + (stunnedLeft - 1) * 10
 
     fun Agent.stoppedFrames(timers: StunCycle, frames: Int): Int {
