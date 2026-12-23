@@ -10,17 +10,11 @@ import kotlin.math.abs
 
 class KillHandsInLevel7 : Action {
     private val exitAction: Action? = null
-    private val comeBackAction: Action? = null
+    private val walkBack = WalkBack(KillHandsLevel7Data.trail, KillHandsLevel7Data.level)
 
     private fun exit(state: MapLocationState) = exitAction ?: MoveTo(
         KillHandsLevel7Data.mapLoc,
         state.hyrule.getMapCell(KillHandsLevel7Data.leftMap),
-        7
-    )
-
-    private fun comeBack(state: MapLocationState) = comeBackAction ?: MoveTo(
-        KillHandsLevel7Data.leftMap,
-        state.hyrule.getMapCell(KillHandsLevel7Data.mapLoc),
         7
     )
 
@@ -98,13 +92,14 @@ class KillHandsInLevel7 : Action {
         val hand = findHand(state)
         d {"KillHandsInLevel7 hand $hand"}
         if (state.inHandsRoom) {
+            state.expectRoom(KillHandsLevel7Data.mapLoc, KillHandsLevel7Data.level)
             criteria.nextStep(state)
         }
 
         state.frameState.logAliveEnemies()
 
         return when {
-            !state.inHandsRoom -> comeBack(state).nextStep(state).also {
+            !state.inHandsRoom -> walkBack.nextStep(state).also {
                 d {" --> WRONG MAP LOC"}
                 lastAction = "RETURN"
             }
@@ -142,6 +137,8 @@ object KillHandsLevel7Data {
     val mapLoc: MapLoc = 13
     val leftMap: MapLoc = mapLoc.left
     val attractFrom = FramePoint(2.grid, 4.grid)
+    // a hand drops link at the entrance, the first room here
+    val trail = RoomTrail(listOf(121, 105, 89, 73, 57, 56, 40, 24, 25, 26, 27, 28, leftMap, mapLoc))
 }
 
 /**
