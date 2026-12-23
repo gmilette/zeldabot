@@ -56,6 +56,7 @@ How to read it:
 
 - `abandoned` means the run has no result row: it got stuck, crashed, or the user closed it. It isn't counted in `fail`. Several ending in the same room suggest a stall, so look at the last rows of those CSVs.
 - The runs span different commits. Check the run dates and `git log` before chasing something already fixed.
+- `inside level N` is the time until Link leaves the level. Use it for level speed: several plans keep walking the overworld afterwards, and `level3plan` runs on through the rest of the game. `level3plan` and `level9plan` (which ends at the credits) never get a result row unless Link dies, so they show as `abandoned` even when they succeed, and `analyzeAb` can't compare them.
 - `slow` only shows variance. A room that is slow every time has a small `slow`, so also look at the largest `median` values for detours and waits that never vary.
 - Use the runs already recorded before making new ones. If a level has fewer than 3 recent runs, collect them only when a candidate depends on that level. A level with no data is unknown, not fine.
 - **Limit full runs.** An `all` run takes about an hour. Do one at a time, only when recorded runs can't answer the question, and at most 3 in a session, counting both measuring and proving. Stop a run once it has shown what you needed, such as where it gets stuck.

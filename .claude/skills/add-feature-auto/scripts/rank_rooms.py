@@ -24,6 +24,17 @@ for line in (ROOT / "experiments.jsonl").read_text().splitlines():
         row = json.loads(line)
         summaries[row["file"]] = row
 
+
+
+def frames_until_level_left(rows, level):
+    inside = [i for i, row in enumerate(rows) if row["level"] == level and row["action"] != "EndAction"]
+    ending = next((i for i, row in enumerate(rows) if row["action"] == "EndAction"), None)
+    end = ending if ending is not None else inside[-1] + 1 if inside else len(rows)
+    if end >= len(rows):
+        return None
+    return int(rows[end]["frame"]) - int(rows[0]["frame"])
+
+
 now = time.time()
 for experiment in args.experiments:
     pattern = re.compile(re.escape(experiment) + r"_(\d{13})$")
@@ -37,6 +48,8 @@ for experiment in args.experiments:
     failures = collections.defaultdict(collections.Counter)
     results = collections.Counter()
     complete_frames = []
+    level = re.search(r"level(\d)plan$", experiment)
+    level_frames = []
     runs = 0
 
     for _, path in files:
@@ -51,6 +64,10 @@ for experiment in args.experiments:
         runs += 1
         result = summary["result"] if summary else "abandoned"
         results[result] += 1
+        if level and result != "dead":
+            frames = frames_until_level_left(rows, level[1])
+            if frames is not None:
+                level_frames.append(frames)
 
         per_room = collections.Counter()
         elapsed = 0
@@ -78,6 +95,9 @@ for experiment in args.experiments:
         continue
     if complete_frames:
         print(f"complete runs: median {statistics.median(complete_frames):.0f} frames")
+    if level_frames:
+        print(f"inside level {level[1]}: median {statistics.median(level_frames):.0f} frames, "
+              f"range {min(level_frames)} to {max(level_frames)}, {len(level_frames)} runs that left the level")
     ranked = []
     for room in set(spent) | set(failures):
         values = sorted(spent[room]) or [0]

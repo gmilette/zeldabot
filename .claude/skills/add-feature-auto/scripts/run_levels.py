@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import csv
 import json
 import subprocess
 import sys
@@ -16,10 +17,11 @@ JAVA_20 = Path.home() / "Library/Java/JavaVirtualMachines/corretto-20.0.2.1/Cont
 RANK = Path(__file__).with_name("rank_rooms.py")
 PORT = 9999
 POLL_SECONDS = 5
+NEVER_RECORDS_A_RESULT = {"level3plan", "level9plan"}
 
 parser = argparse.ArgumentParser(description="Run ZeldaBot level plans one after another and record the results")
 parser.add_argument("levels", nargs="*", type=int, metavar="level",
-                    help="levels to run, default 3 4 5 9 1 2 6 8")
+                    help="levels to run, default 3 4 5 9 1 2 6 7 8")
 parser.add_argument("--trials", type=int, default=3)
 parser.add_argument("--label", help="start of the label, default base-<commit>; -L<level> is added")
 parser.add_argument("--checkout", type=Path, default=ZELDA / "zeldabot")
@@ -27,7 +29,7 @@ parser.add_argument("--stall-minutes", type=float, default=5, help="stop a trial
 parser.add_argument("--trial-minutes", type=float, default=20, help="stop a trial that takes longer than this")
 parser.add_argument("--dry-run", action="store_true")
 args = parser.parse_args()
-levels = args.levels or [3, 4, 5, 9, 1, 2, 6, 8]
+levels = args.levels or [3, 4, 5, 9, 1, 2, 6, 7, 8]
 if not all(1 <= level <= 9 for level in levels):
     parser.error("levels must be 1 to 9")
 
@@ -61,6 +63,28 @@ def results_for(experiment):
 def newest_steps(experiment):
     files = OUTPUT.glob(f"{label_for(experiment)}_{experiment}_*.csv")
     return max(((f.stat().st_mtime, f.name, f.stat().st_size) for f in files), default=None)
+
+
+def frames_to_finish(path, level):
+    with path.open() as handle:
+        rows = [row for row in csv.DictReader(handle) if row.get("frame")]
+    inside = False
+    for row in rows:
+        if row["level"] == level and row["action"] != "EndAction":
+            inside = True
+        elif inside:
+            return int(row["frame"]) - int(rows[0]["frame"])
+    return None
+
+
+def finished_early(experiment):
+    if experiment not in NEVER_RECORDS_A_RESULT:
+        return []
+    recorded = {row["file"] for row in results_for(experiment)}
+    times = [frames_to_finish(path, experiment[5])
+             for path in sorted(OUTPUT.glob(f"{label_for(experiment)}_{experiment}_*.csv"))
+             if path.stem not in recorded]
+    return [frames for frames in times if frames is not None]
 
 
 def wait_until(condition, seconds):
@@ -102,6 +126,7 @@ def run_batch(experiment, trials, log):
     if bot_pids():
         raise RuntimeError("another bot connected to the emulator, stopping so its run is not disturbed")
     already = len(results_for(experiment))
+    already_early = len(finished_early(experiment))
     command = ["./gradlew", "run", f"--args={experiment} dev label={label_for(experiment)} trials={trials}"]
     gradle = subprocess.Popen(command, cwd=args.checkout / "paths", stdout=log, stderr=log, start_new_session=True)
     ours = set()
@@ -119,6 +144,10 @@ def run_batch(experiment, trials, log):
                 print(f"  {row['result']:9} {row['elapsedFrames']:6} frames, ended {row['end']}", flush=True)
                 trial_at = time.time()
             finished = len(rows)
+            early = finished_early(experiment)
+            if len(early) > already_early:
+                print(f"  finished  {early[-1]:6} frames", flush=True)
+                return finished + 1, None
             if finished >= trials:
                 return finished, None
             if gradle.poll() is not None or not bot_pids() & ours:
@@ -154,7 +183,7 @@ try:
     with log_path.open("w") as log:
         for level in levels:
             experiment = f"level{level}plan"
-            remaining = args.trials - len(results_for(experiment))
+            remaining = args.trials - len(results_for(experiment)) - len(finished_early(experiment))
             print(f"\n{experiment}: {max(remaining, 0)} trials to run", flush=True)
             while remaining > 0:
                 finished, problem = run_batch(experiment, remaining, log)
