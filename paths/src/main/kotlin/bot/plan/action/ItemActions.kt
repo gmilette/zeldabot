@@ -13,7 +13,7 @@ import util.ZRandom
 
 class SwitchToItem(private val inventoryPosition: () -> Int = { Inventory.Selected.candle }) : Action {
 
-    private var framesClosed = 0
+    private val start = StartPresser(pressWhen = StartPresser.menuClosed)
 
     override fun complete(state: MapLocationState): Boolean =
         selectedItem(state) && state.frameState.inventory.isItemMenuOpen
@@ -47,10 +47,8 @@ class SwitchToItem(private val inventoryPosition: () -> Int = { Inventory.Select
                     .selectedItem
             } try to select ${inventoryPosition()}"
         }
-        val menu = state.frameState.inventory.itemMenu
         if (!state.frameState.inventory.isItemMenuOpen) {
-            framesClosed = if (menu == ItemMenuOpener.closed) framesClosed + 1 else 0
-            return ItemMenuOpener.press(menu, framesClosed)
+            return start.next(state.frameState.inventory.itemMenu)
         }
         // this is weird, link cannot just keep pressing left for right, it has to
         // press none inbetween sometimes. Whatever this works
@@ -73,13 +71,34 @@ class SwitchToItem(private val inventoryPosition: () -> Int = { Inventory.Select
         get() = "SwitchToItem to ${inventoryPosition()}"
 }
 
-object ItemMenuOpener {
-    const val closed = 0
-    private const val retryEvery = 10
-    private const val holdStart = 2
+/** the game can miss a press, so this presses start again for as long as the menu stays in the [pressWhen] state */
+class StartPresser(private val pressWhen: Int) {
+    private var framesWaiting = 0
 
-    fun press(itemMenu: Int, framesClosed: Int): GamePad =
-        if (itemMenu == closed && framesClosed % retryEvery in 1..holdStart) GamePad.Start else GamePad.None
+    fun next(itemMenu: Int): GamePad {
+        framesWaiting = if (itemMenu == pressWhen) framesWaiting + 1 else 0
+        return if (framesWaiting % RETRY_EVERY in 1..HOLD_START) GamePad.Start else GamePad.None
+    }
+
+    companion object {
+        const val menuClosed = 0
+        const val menuOpen = 7
+        private const val RETRY_EVERY = 10
+        private const val HOLD_START = 2
+    }
+}
+
+class CloseItemMenu : Action {
+    private val start = StartPresser(pressWhen = StartPresser.menuOpen)
+
+    override fun complete(state: MapLocationState): Boolean =
+        !state.frameState.inventory.isItemMenuOpenOrOpening
+
+    override fun nextStep(state: MapLocationState): GamePad =
+        start.next(state.frameState.inventory.itemMenu)
+
+    override val name: String
+        get() = "CloseItemMenu"
 }
 
 class SwitchToItemConditionally(private val inventoryPosition: () -> Int = { Inventory.Selected.candle }) : Action {
@@ -92,10 +111,7 @@ class SwitchToItemConditionally(private val inventoryPosition: () -> Int = { Inv
         OnceAction(HitStartUntilItemScreenChanges()),
         OnceAction(WaitUntilDisplayingInventory()),
         SwitchToItem(inventoryPosition),
-        GoIn(100, GamePad.None),
-        GoIn(2, GamePad.Start),
-        GoIn(20, GamePad.None), // was 10
-        OnceAction(WaitUntilItemMenuClosed()),
+        OnceAction(CloseItemMenu()),
         // sometimes is just skip the killall
         GoIn(10, GamePad.None),
     )
@@ -212,26 +228,6 @@ class OnceAction(action: Action) : WrappedAction(action) {
         d { "OnceAction complete ${wrapped.name} $completed"}
         return completed
     }
-}
-
-class WaitUntilItemMenuClosed : Action {
-    override fun complete(state: MapLocationState): Boolean {
-        // waiting for it to go to zero i think
-        return !state.frameState.inventory.isItemMenuOpenOrOpening.also {
-            if (!it) {
-                d { " waiting item menu to close current itemMenu = ${state.frameState.inventory.itemMenu} ${state.framesOnScreen}"}
-            } else {
-                d { " it is closed! "}
-            }
-        }
-    }
-
-    override fun nextStep(state: MapLocationState): GamePad {
-        return GamePad.None
-    }
-
-    override val name: String
-        get() = "WaitUntilItemMenuClosed"
 }
 
 class HitStartUntilItemScreenChanges : Action {

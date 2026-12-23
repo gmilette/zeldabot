@@ -794,8 +794,8 @@ class PlanBuilder(
 //        startAt(0)
         toggleMenu()
         plan.add(SwitchToItem { item } )
-        goIn(GamePad.None, 100)
-        toggleMenu()
+        plan.add(CloseItemMenu())
+        goIn(GamePad.None, 10)
     }
 
     private fun toggleMenu() {
