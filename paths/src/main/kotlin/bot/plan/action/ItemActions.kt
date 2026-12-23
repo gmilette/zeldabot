@@ -13,7 +13,7 @@ import util.ZRandom
 
 class SwitchToItem(private val inventoryPosition: () -> Int = { Inventory.Selected.candle }) : Action {
 
-    private val start = StartPresser(pressWhen = StartPresser.menuClosed)
+    private val start = StartPresser()
 
     override fun complete(state: MapLocationState): Boolean =
         selectedItem(state) && state.frameState.inventory.isItemMenuOpen
@@ -48,7 +48,7 @@ class SwitchToItem(private val inventoryPosition: () -> Int = { Inventory.Select
             } try to select ${inventoryPosition()}"
         }
         if (!state.frameState.inventory.isItemMenuOpen) {
-            return start.next(state.frameState.inventory.itemMenu)
+            return start.next(press = !state.frameState.inventory.isItemMenuOpenOrOpening)
         }
         // this is weird, link cannot just keep pressing left for right, it has to
         // press none inbetween sometimes. Whatever this works
@@ -71,31 +71,29 @@ class SwitchToItem(private val inventoryPosition: () -> Int = { Inventory.Select
         get() = "SwitchToItem to ${inventoryPosition()}"
 }
 
-/** the game can miss a press, so this presses start again for as long as the menu stays in the [pressWhen] state */
-class StartPresser(private val pressWhen: Int) {
+/** the game can miss a press, so this presses start again for as long as the menu has not reacted */
+class StartPresser {
     private var framesWaiting = 0
 
-    fun next(itemMenu: Int): GamePad {
-        framesWaiting = if (itemMenu == pressWhen) framesWaiting + 1 else 0
+    fun next(press: Boolean): GamePad {
+        framesWaiting = if (press) framesWaiting + 1 else 0
         return if (framesWaiting % RETRY_EVERY in 1..HOLD_START) GamePad.Start else GamePad.None
     }
 
-    companion object {
-        const val menuClosed = 0
-        const val menuOpen = 7
+    private companion object {
         private const val RETRY_EVERY = 10
         private const val HOLD_START = 2
     }
 }
 
 class CloseItemMenu : Action {
-    private val start = StartPresser(pressWhen = StartPresser.menuOpen)
+    private val start = StartPresser()
 
     override fun complete(state: MapLocationState): Boolean =
         !state.frameState.inventory.isItemMenuOpenOrOpening
 
     override fun nextStep(state: MapLocationState): GamePad =
-        start.next(state.frameState.inventory.itemMenu)
+        start.next(press = state.frameState.inventory.isItemMenuOpen)
 
     override val name: String
         get() = "CloseItemMenu"

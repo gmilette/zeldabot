@@ -119,10 +119,10 @@ data class Inventory(
 ) {
     val itemMenu: Int by lazy { api.readCPU(Addresses.itemSelectionScroll)}
 
-    // 8 is scrolling out, 1-6 is scrolling in
-    val isItemMenuChanging by lazy { itemMenu in 1..6 || itemMenu == 8 }
-    val isItemMenuOpenOrOpening by lazy { itemMenu > 0 }
-    val isItemMenuOpen by lazy { itemMenu == 7 }
+    private val menuPhase by lazy { ItemMenuPhase.of(itemMenu, isOverworld = api.readCPU(Addresses.level) == 0) }
+    val isItemMenuChanging by lazy { menuPhase == ItemMenuPhase.Moving }
+    val isItemMenuOpenOrOpening by lazy { menuPhase != ItemMenuPhase.Closed }
+    val isItemMenuOpen by lazy { menuPhase == ItemMenuPhase.Open }
     val selectedItem by lazy { api.readCPU(Addresses.selectedItem) }
     val hasWand by lazy { api.readCpuB(Addresses.hasRod) }
     val numBombs = api.readCPU(Addresses.numBombs)
