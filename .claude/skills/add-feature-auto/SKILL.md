@@ -33,6 +33,7 @@ Don't ask questions during the loop. Take the sensible default and write it in t
   - Path: `/Users/gregm/dev/zelda/zeldabot-auto`. It must sit beside the main checkout, because the bot finds `botoutput` and the save states by relative path.
   - First use, from the main checkout: `git worktree add -b auto/<yyyy-mm-dd> /Users/gregm/dev/zelda/zeldabot-auto HEAD`. This starts from the user's current branch, without their uncommitted changes; note any that matter.
   - If it already exists, look at its status and log. Continue it if the user's branch has not moved on; otherwise start a new `auto/` branch from the user's branch there. Never discard uncommitted work you find.
+- **Never write to memory.** Read `MEMORY.md` and the memory files for tasks and background, but don't edit, add or delete any of them. Record everything in the improvements log.
 - **Commit each kept improvement** on that `auto/` branch, one commit each, with a short lowercase subject. Don't push, merge, or touch other branches.
 - This skill's files, `NOTES-ab-testing.md` and the log are untracked, so read them from the main checkout by absolute path.
 
@@ -54,9 +55,9 @@ Options are `--last N` runs, `--days N` and `--top N`. For each room it prints:
 
 How to read it:
 
-- `abandoned` means the run has no result row: it got stuck, crashed, or the user closed it. It isn't counted in `fail`. Several ending in the same room suggest a stall, so look at the last rows of those CSVs.
+- `abandoned` means the run has no result row and never finished its level: it got stuck, crashed, or the user closed it. It isn't counted in `fail`. Several ending in the same room suggest a stall, so look at the last rows of those CSVs.
 - The runs span different commits. Check the run dates and `git log` before chasing something already fixed.
-- `inside level N` is the time until Link leaves the level. Use it for level speed: several plans keep walking the overworld afterwards, and `level3plan` runs on through the rest of the game. `level3plan` and `level9plan` (which ends at the credits) never get a result row unless Link dies, so they show as `abandoned` even when they succeed, and `analyzeAb` can't compare them.
+- `inside level N` is the time until Link leaves the level or the game ends. Use it for level speed, because several plans keep walking the overworld afterwards. `level finished` marks `level3plan` and `level9plan` runs from before December 23, 2026: they finished but have no result row, so `analyzeAb` can't use them.
 - `slow` only shows variance. A room that is slow every time has a small `slow`, so also look at the largest `median` values for detours and waits that never vary.
 - Use the runs already recorded before making new ones. If a level has fewer than 3 recent runs, collect them only when a candidate depends on that level. A level with no data is unknown, not fine.
 - **Limit full runs.** An `all` run takes about an hour. Do one at a time, only when recorded runs can't answer the question, and at most 3 in a session, counting both measuring and proving. Stop a run once it has shown what you needed, such as where it gets stuck.
@@ -168,7 +169,7 @@ Add an entry to `/Users/gregm/dev/zelda/zeldabot/improvements-made.md`, creating
 python3 /Users/gregm/dev/zelda/zeldabot/.claude/skills/add-feature-auto/scripts/tokens_used.py <start time from step 1>
 ```
 
-If it can't find the transcript, write "unknown" instead of an estimate. If the work came from a memory task, update that file and its line in `MEMORY.md`.
+If it can't find the transcript, write "unknown" instead of an estimate. If the work came from a memory task, name that task in the entry and say whether it is done, partly done, or what was learned.
 
 Then start again from step 1. A kept change moves the bottleneck, so don't work down the old list.
 
