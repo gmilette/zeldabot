@@ -1,6 +1,7 @@
 package bot.plan.levels
 
 import bot.plan.InLocations
+import KillHandsLevel7Data
 import bot.plan.Phases
 import bot.plan.PlanBuilder
 import bot.plan.action.WaitUntil
@@ -58,8 +59,8 @@ object Level7Plan {
             goIn(GamePad.MoveRight, 10)
             killHandsInLevel7
             goTo(FramePoint(2.grid, 8.grid))
-            addNext(
-                41, makePush(
+            addNextStaying(
+                41, KillHandsLevel7Data.leftMap, makePush(
                     InLocations.Push.right,
                     makeUp(41),
                     LevelSpecBuilder.getItemMove6,

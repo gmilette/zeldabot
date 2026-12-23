@@ -173,6 +173,11 @@ class PlanBuilder(
         add(lastMapLoc, this)
     }
 
+    /** like [addNext], but walks back if link slips into [neighbor] on the way */
+    fun addNextStaying(nextLoc: MapLoc, neighbor: MapLoc, action: Action) {
+        add(nextLoc, ReturnFrom(neighbor, mapCell(lastMapLoc), level, action))
+    }
+
     fun addNext(nextLoc: MapLoc, action: Action) {
         add(nextLoc, action)
     }
