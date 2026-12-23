@@ -26,10 +26,12 @@ data class Metric(
             Metric("drainRatio", "Drain ratio (ticks/ep)", "ratio") {
                 if (it.damagedEvents > 0) it.rawHits.toDouble() / it.damagedEvents else 0.0
             },
-            Metric("totalFrames", "Decision frames", "frames") { it.totalFrames.toDouble() }
+            Metric("totalFrames", "Decision frames", "frames") { it.totalFrames.toDouble() },
+            Metric("elapsedFrames", "Elapsed frames", "frames") { it.elapsedFrames.toDouble() }
         )
 
         val primary = all.first { it.name == "damagePerKFrames" }
+        val speed = all.first { it.name == "elapsedFrames" }
         const val ALPHA = 0.01
     }
 }
@@ -112,7 +114,14 @@ data class AbReport(
     val outcome: OutcomeComparison,
     val bootstrapLow: Double,
     val bootstrapHigh: Double,
-    val detectableEffect: Double
+    val detectableEffect: Double,
+    val speed: EffectEstimate
+)
+
+data class EffectEstimate(
+    val low: Double,
+    val high: Double,
+    val detectable: Double
 )
 
 data class OutcomeRate(
@@ -171,6 +180,24 @@ object AbAnalysis {
         return rows.filter { it.label.isNotBlank() }
     }
 
+    fun select(
+        rows: List<TrialSummary>,
+        rooms: List<String> = emptyList(),
+        experiments: List<String> = emptyList(),
+        excludedRuns: List<String> = emptyList()
+    ): List<TrialSummary> = rows
+        .filter { rooms.isEmpty() || it.start in rooms }
+        .filter { experiments.isEmpty() || it.experiment in experiments }
+        .filter { it.runId !in excludedRuns }
+
+    private fun estimate(a: List<Double>, b: List<Double>): EffectEstimate {
+        val (low, high) = if (a.size > 2 && b.size > 2) Stats.bootstrapMedianDiff(a, b) else 0.0 to 0.0
+        val cv = if (a.isNotEmpty() && a.mean() != 0.0) a.sd() / a.mean() else 0.0
+        val n = minOf(a.size, b.size)
+        val detectable = if (cv > 0 && n > 0) sqrt(2 * 2.8 * 2.8 * cv * cv / n) else 0.0
+        return EffectEstimate(low, high, detectable)
+    }
+
     private fun parse(o: JsonObject): TrialSummary {
         fun str(name: String, default: String = "") =
             o.get(name)?.takeIf { !it.isJsonNull }?.asString ?: default
@@ -222,6 +249,12 @@ object AbAnalysis {
         if (rooms.size > 1 && !roomsCombinedOnPurpose) {
             warnings += "the arms are not the same room ($rooms) - they are not comparable"
         }
+        val mixedExperiments = (a.rows + b.rows).groupBy { it.start }
+            .mapValues { (_, trials) -> trials.map { it.experiment }.distinct() }
+            .values.filter { it.size > 1 }
+        mixedExperiments.forEach {
+            warnings += "mixes experiments $it - they are not comparable, pass experiment=<name> to pick one"
+        }
         if (minOf(a.n, b.n) < 10) warnings += "fewer than 10 trials in an arm - only very large effects will show"
 
         val comparisons = Metric.all.mapNotNull { m ->
@@ -251,14 +284,8 @@ object AbAnalysis {
             deathPlacesB = b.deathPlaces
         )
 
-        val pa = a.cleared.map(Metric.primary.get)
-        val pb = b.cleared.map(Metric.primary.get)
-        val (lo, hi) = if (pa.size > 2 && pb.size > 2) Stats.bootstrapMedianDiff(pa, pb)
-        else 0.0 to 0.0
-
-        val cv = if (pa.isNotEmpty() && pa.mean() != 0.0) pa.sd() / pa.mean() else 0.0
-        val n = minOf(a.cleared.size, b.cleared.size)
-        val detectable = if (cv > 0 && n > 0) sqrt(2 * 2.8 * 2.8 * cv * cv / n) else 0.0
+        val primary = estimate(a.cleared.map(Metric.primary.get), b.cleared.map(Metric.primary.get))
+        val speed = estimate(a.cleared.map(Metric.speed.get), b.cleared.map(Metric.speed.get))
 
         val roomList = (a.rooms + b.rooms).distinct().sorted()
         val breakdown = roomList.map { room ->
@@ -304,7 +331,8 @@ object AbAnalysis {
             stratifiedP = stratifiedP,
             room = rooms.firstOrNull() ?: "?",
             warnings = warnings, fisherP = fisher, comparisons = comparisons, outcome = outcome,
-            bootstrapLow = lo, bootstrapHigh = hi, detectableEffect = detectable
+            bootstrapLow = primary.low, bootstrapHigh = primary.high, detectableEffect = primary.detectable,
+            speed = speed
         )
     }
 

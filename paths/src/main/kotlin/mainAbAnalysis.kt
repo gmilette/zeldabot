@@ -1,25 +1,22 @@
 import bot.DirectoryConstants
-import bot.plan.runner.analysis.AbAnalysis
-import bot.plan.runner.analysis.AbReportHtml
-import bot.plan.runner.analysis.Metric
-import bot.plan.runner.analysis.OutcomeRate
-import bot.plan.runner.analysis.RoomNames
+import bot.plan.runner.analysis.*
 import java.awt.Desktop
 import java.io.File
-import kotlin.math.roundToInt
 import kotlin.system.exitProcess
 
 fun main(vararg args: String) {
     if (args.size < 2) {
-        println("usage: analyzeAb <labelA> <labelB> [file.jsonl] [room=<level_mapLoc>] [exclude=<runId,...>] [csv=<path>]")
+        println("usage: analyzeAb <labelA> <labelB> [file.jsonl] [room=<level_mapLoc>] [experiment=<name,...>] [exclude=<runId,...>] [csv=<path>]")
         exitProcess(1)
     }
     val labelA = args[0]
     val labelB = args[1]
     fun opt(key: String) = args.firstOrNull { it.startsWith("$key=") }?.substringAfter("=")
     val csvExport = opt("csv")
-    val roomFilter = opt("room")?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() }
-    val excluded = opt("exclude")?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
+    fun list(key: String) = opt(key)?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
+    val roomFilter = list("room")
+    val experimentFilter = list("experiment")
+    val excluded = list("exclude")
     val positional = args.drop(2).filterNot { it.contains("=") }
     val csv = File(positional.firstOrNull() ?: "${DirectoryConstants.outDir("zexperiment")}experiments.jsonl")
 
@@ -34,18 +31,16 @@ fun main(vararg args: String) {
         exitProcess(1)
     }
 
-    val rooms = rows.map { it.start }.distinct().sorted()
-    if (roomFilter.isNullOrEmpty() && rooms.size > 1) {
+    val rooms = AbAnalysis.select(rows, experiments = experimentFilter).map { it.start }.distinct().sorted()
+    if (roomFilter.isEmpty() && rooms.size > 1) {
         println("error: ${csv.path} holds several rooms (${rooms.joinToString(", ")}).")
         println("       different rooms are different difficulties, so comparing across them is meaningless.")
-        println("       pass room=<level_mapLoc> to pick one, or room=a,b to combine them.")
+        println("       pass room=<level_mapLoc> to pick one, room=a,b to combine them, or experiment=<name>.")
         exitProcess(1)
     }
-    val selected = rows
-        .filter { roomFilter.isNullOrEmpty() || it.start in roomFilter }
-        .filter { it.runId !in excluded }
+    val selected = AbAnalysis.select(rows, roomFilter, experimentFilter, excluded)
     if (selected.isEmpty()) {
-        println("error: nothing left after filtering (room=$roomFilter exclude=$excluded)")
+        println("error: nothing left after filtering (room=$roomFilter experiment=$experimentFilter exclude=$excluded)")
         exitProcess(1)
     }
     if (excluded.isNotEmpty()) {
@@ -54,7 +49,7 @@ fun main(vararg args: String) {
 
     val report = try {
         AbAnalysis.compare(csv.path, selected, labelA, labelB,
-            roomsCombinedOnPurpose = (roomFilter?.size ?: 0) > 1)
+            roomsCombinedOnPurpose = roomFilter.size > 1)
     } catch (e: IllegalArgumentException) {
         println("error: ${e.message}")
         exitProcess(1)
@@ -182,6 +177,14 @@ fun main(vararg args: String) {
     }
     println("sensitivity: detects a change of about %.0f%% or larger (alpha .05, power .8)".format(
         report.detectableEffect * 100))
+    println()
+    println("median %s difference (B - A): %.0f to %.0f %s (95%% bootstrap CI)".format(
+        Metric.speed.label.lowercase(), report.speed.low, report.speed.high, Metric.speed.unit))
+    if (report.speed.low <= 0 && report.speed.high >= 0) {
+        println("  interval spans zero: this sample does not show a difference")
+    }
+    println("sensitivity: detects a change of about %.0f%% or larger (alpha .05, power .8)".format(
+        report.speed.detectable * 100))
 
     csvExport?.let { path ->
         val file = File(path)

@@ -137,7 +137,7 @@ object AbReportHtml {
     }
 
     private fun StringBuilder.appendTiles(r: AbReport) {
-        val primary = r.comparisons.firstOrNull { it.metric.name == "elapsedFrames" }
+        val primary = r.comparisons.firstOrNull { it.metric == Metric.speed }
         append("<div class=\"tiles\">")
         val o = r.outcome
         tile("Cleared", "${pct(r.a.clearRate)} &rarr; ${pct(r.b.clearRate)}",
@@ -279,7 +279,7 @@ object AbReportHtml {
     }
 
     private fun StringBuilder.appendStripChart(r: AbReport) {
-        val comp = r.comparisons.firstOrNull { it.metric.name == "elapsedFrames" } ?: return
+        val comp = r.comparisons.firstOrNull { it.metric == Metric.speed } ?: return
         val w = 900.0
         val left = 96.0
         val right = 24.0
@@ -291,7 +291,7 @@ object AbReportHtml {
         val maxV = niceMax(allValues.maxOrNull() ?: 1.0)
         fun x(v: Double) = left + plotW * (v / maxV)
 
-        append("<div class=\"card\"><h2>Frames to clear the room, one dot per cleared trial</h2>")
+        append("<div class=\"card\"><h2>Frames to clear, one dot per cleared trial</h2>")
         append("<div class=\"scroll\"><svg viewBox=\"0 0 ${fmt(w)} ${fmt(h)}\" width=\"${fmt(w)}\" role=\"img\" ")
         append("aria-label=\"Distribution of frames to clear for each arm\">")
 
@@ -330,10 +330,10 @@ object AbReportHtml {
                 "y2=\"${fmt(2 * rowH + 10)}\" stroke=\"var(--axis)\" stroke-width=\"1\"></line>")
         append("</svg></div>")
 
-        val ciSpansZero = r.bootstrapLow <= 0 && r.bootstrapHigh >= 0
+        val ciSpansZero = r.speed.low <= 0 && r.speed.high >= 0
         append("<p class=\"note\">Median difference (${esc(r.b.label)} &minus; ${esc(r.a.label)}): ")
-        append("<strong>${r.bootstrapLow.roundToInt()} to ${r.bootstrapHigh.roundToInt()} frames</strong> ")
-        append("(95% bootstrap CI, ${fmt1(r.bootstrapLow / 60)}s to ${fmt1(r.bootstrapHigh / 60)}s). ")
+        append("<strong>${r.speed.low.roundToInt()} to ${r.speed.high.roundToInt()} frames</strong> ")
+        append("(95% bootstrap CI, ${fmt1(r.speed.low / 60)}s to ${fmt1(r.speed.high / 60)}s). ")
         append(if (ciSpansZero) "The interval spans zero, so this sample does not show a difference."
         else "The interval excludes zero.")
         append("</p></div>\n")
@@ -359,7 +359,7 @@ object AbReportHtml {
     private fun StringBuilder.appendFooter(r: AbReport) {
         append("<div class=\"card\"><h2>Reading this</h2>")
         append("<p class=\"note\">Sensitivity: with these samples the design detects a change in frames ")
-        append("to clear of about <strong>${pct(r.detectableEffect)}</strong> or larger ")
+        append("to clear of about <strong>${pct(r.speed.detectable)}</strong> or larger ")
         append("(alpha 0.05, power 0.8). Smaller real effects will not reach significance here.</p>")
         append("<p class=\"note\">Source: <code>${esc(r.source)}</code></p></div>\n")
     }
