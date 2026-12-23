@@ -117,6 +117,9 @@ class PlanBuilder(
         add {
             includeLevelObjPlan(level, levelActions)
             inOverworld
+            if (phase == Phases.lev(level)) {
+                phase("after level $level")
+            }
         }
     }
 
