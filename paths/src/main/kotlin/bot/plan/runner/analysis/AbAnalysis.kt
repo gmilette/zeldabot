@@ -114,15 +114,23 @@ data class AbReport(
     val outcome: OutcomeComparison,
     val bootstrapLow: Double,
     val bootstrapHigh: Double,
-    val detectableEffect: Double,
+    val detectableEffect: Double?,
     val speed: EffectEstimate
 )
 
 data class EffectEstimate(
     val low: Double,
     val high: Double,
-    val detectable: Double
+    val detectable: Double?
 )
+
+fun sensitivityText(detectable: Double?): String =
+    if (detectable == null) {
+        "not enough data to estimate (needs 2 or more finished trials per arm, with some spread)"
+    } else {
+        "detects a change of about %.0f%% or larger (spread of both arms, alpha %.2f, power 0.8)"
+            .format(detectable * 100, Metric.ALPHA)
+    }
 
 data class OutcomeRate(
     val label: String,
@@ -150,6 +158,7 @@ data class OutcomeComparison(
 )
 
 object AbAnalysis {
+    private const val Z_ALPHA_01_POWER_80 = 3.42
 
     fun read(file: File): List<TrialSummary> {
         require(file.exists()) {
@@ -192,10 +201,20 @@ object AbAnalysis {
 
     private fun estimate(a: List<Double>, b: List<Double>): EffectEstimate {
         val (low, high) = if (a.size > 2 && b.size > 2) Stats.bootstrapMedianDiff(a, b) else 0.0 to 0.0
-        val cv = if (a.isNotEmpty() && a.mean() != 0.0) a.sd() / a.mean() else 0.0
-        val n = minOf(a.size, b.size)
-        val detectable = if (cv > 0 && n > 0) sqrt(2 * 2.8 * 2.8 * cv * cv / n) else 0.0
-        return EffectEstimate(low, high, detectable)
+        return EffectEstimate(low, high, detectableChange(a, b))
+    }
+
+    private fun detectableChange(a: List<Double>, b: List<Double>): Double? {
+        if (a.size < 2 || b.size < 2) return null
+        val spread = squaredRelativeError(a) + squaredRelativeError(b)
+        return if (spread > 0) Z_ALPHA_01_POWER_80 * sqrt(spread) else null
+    }
+
+    private fun squaredRelativeError(values: List<Double>): Double {
+        val mean = values.mean()
+        if (mean == 0.0) return 0.0
+        val cv = values.sd() / mean
+        return cv * cv / values.size
     }
 
     private fun parse(o: JsonObject): TrialSummary {

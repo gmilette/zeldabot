@@ -175,16 +175,14 @@ fun main(vararg args: String) {
     if (report.bootstrapLow <= 0 && report.bootstrapHigh >= 0) {
         println("  interval spans zero: this sample does not show a difference")
     }
-    println("sensitivity: detects a change of about %.0f%% or larger (alpha .05, power .8)".format(
-        report.detectableEffect * 100))
+    println("sensitivity: ${sensitivityText(report.detectableEffect)}")
     println()
     println("median %s difference (B - A): %.0f to %.0f %s (95%% bootstrap CI)".format(
         Metric.speed.label.lowercase(), report.speed.low, report.speed.high, Metric.speed.unit))
     if (report.speed.low <= 0 && report.speed.high >= 0) {
         println("  interval spans zero: this sample does not show a difference")
     }
-    println("sensitivity: detects a change of about %.0f%% or larger (alpha .05, power .8)".format(
-        report.speed.detectable * 100))
+    println("sensitivity: ${sensitivityText(report.speed.detectable)}")
 
     csvExport?.let { path ->
         val file = File(path)

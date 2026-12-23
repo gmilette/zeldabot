@@ -3,8 +3,11 @@ package bot.plan.runner.analysis
 import bot.plan.runner.TrialSummary
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.Test
+import kotlin.math.sqrt
 
 class AbAnalysisTest {
 
@@ -87,5 +90,31 @@ class AbAnalysisTest {
     @Test
     fun `one level per comparison is not warned about`() {
         compare(arm("A", 1000) + arm("B", 1000)).experimentWarnings().shouldBeEmpty()
+    }
+
+    private fun steady(label: String, count: Int = 10) = List(count) { trial(label, 1000) }
+
+    private fun detectable(a: List<TrialSummary>, b: List<TrialSummary>) = compare(a + b).speed.detectable
+
+    @Test
+    fun `sensitivity does not depend on which arm is A`() {
+        val forward = detectable(steady("A"), arm("B", 1000))!!
+        val swapped = detectable(arm("A", 1000), steady("B"))!!
+        forward shouldBe swapped
+        (forward > 0) shouldBe true
+    }
+
+    @Test
+    fun `sensitivity uses the spread and size of both arms`() {
+        val a = List(8) { trial("A", if (it % 2 == 0) 900 else 1100) }
+        val b = List(16) { trial("B", if (it % 2 == 0) 1600 else 2400) }
+        detectable(a, b)!! shouldBe (3.42 * sqrt(0.01 / 8 + 0.04 / 16) plusOrMinus 1e-9)
+    }
+
+    @Test
+    fun `sensitivity is unknown without spread or with one trial`() {
+        detectable(steady("A"), steady("B")) shouldBe null
+        detectable(steady("A", 1), arm("B", 1000)) shouldBe null
+        sensitivityText(null) shouldContain "not enough data"
     }
 }

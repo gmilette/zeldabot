@@ -358,9 +358,9 @@ object AbReportHtml {
 
     private fun StringBuilder.appendFooter(r: AbReport) {
         append("<div class=\"card\"><h2>Reading this</h2>")
-        append("<p class=\"note\">Sensitivity: with these samples the design detects a change in frames ")
-        append("to clear of about <strong>${pct(r.speed.detectable)}</strong> or larger ")
-        append("(alpha 0.05, power 0.8). Smaller real effects will not reach significance here.</p>")
+        append("<p class=\"note\">Sensitivity for frames to clear: ")
+        append("<strong>${esc(sensitivityText(r.speed.detectable))}</strong>. ")
+        append("Smaller real effects will usually not reach significance here.</p>")
         append("<p class=\"note\">Source: <code>${esc(r.source)}</code></p></div>\n")
     }
 
