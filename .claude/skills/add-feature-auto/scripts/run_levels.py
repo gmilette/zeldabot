@@ -17,7 +17,8 @@ JAVA_20 = Path.home() / "Library/Java/JavaVirtualMachines/corretto-20.0.2.1/Cont
 RANK = Path(__file__).with_name("rank_rooms.py")
 PORT = 9999
 POLL_SECONDS = 5
-NEVER_RECORDS_A_RESULT = {"level3plan", "level9plan"}
+RESULT_GRACE_SECONDS = 15
+MAY_NOT_RECORD_A_RESULT = {"level3plan", "level9plan"}
 
 parser = argparse.ArgumentParser(description="Run ZeldaBot level plans one after another and record the results")
 parser.add_argument("levels", nargs="*", type=int, metavar="level",
@@ -78,7 +79,7 @@ def frames_to_finish(path, level):
 
 
 def finished_early(experiment):
-    if experiment not in NEVER_RECORDS_A_RESULT:
+    if experiment not in MAY_NOT_RECORD_A_RESULT:
         return []
     recorded = {row["file"] for row in results_for(experiment)}
     times = [frames_to_finish(path, experiment[5])
@@ -137,6 +138,7 @@ def run_batch(experiment, trials, log):
         progress = newest_steps(experiment)
         progress_at = trial_at = time.time()
         finished = 0
+        early_at = None
         while True:
             time.sleep(POLL_SECONDS)
             rows = results_for(experiment)[already:]
@@ -145,7 +147,11 @@ def run_batch(experiment, trials, log):
                 trial_at = time.time()
             finished = len(rows)
             early = finished_early(experiment)
-            if len(early) > already_early:
+            if len(early) <= already_early:
+                early_at = None
+            elif early_at is None:
+                early_at = time.time()
+            elif time.time() - early_at > RESULT_GRACE_SECONDS:
                 print(f"  finished  {early[-1]:6} frames", flush=True)
                 return finished + 1, None
             if finished >= trials:

@@ -58,11 +58,12 @@ for experiment in args.experiments:
         if len(rows) < 2 or "frame" not in rows[0]:
             continue
         summary = summaries.get(path.stem)
-        if summary is None and now - path.stat().st_mtime < IN_PROGRESS_SECONDS:
+        level_done = level and frames_until_level_left(rows, level[1]) is not None
+        if summary is None and not level_done and now - path.stat().st_mtime < IN_PROGRESS_SECONDS:
             print(f"skipped, probably still running: {path.name}")
             continue
         runs += 1
-        result = summary["result"] if summary else "abandoned"
+        result = summary["result"] if summary else "level finished" if level_done else "abandoned"
         results[result] += 1
         if level and result != "dead":
             frames = frames_until_level_left(rows, level[1])
@@ -82,6 +83,8 @@ for experiment in args.experiments:
             actions[room][re.sub(r"[\d(),.]+", "#", after["action"])[:44]] += frames
         for room, frames in per_room.items():
             spent[room].append(frames)
+        if result == "level finished":
+            continue
         if result == "complete":
             complete_frames.append(summary["elapsedFrames"])
         else:

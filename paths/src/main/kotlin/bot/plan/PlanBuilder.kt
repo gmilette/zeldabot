@@ -14,6 +14,8 @@ import bot.state.map.destination.ZeldaItem
 import bot.state.map.level.LevelMapCellsLookup
 import bot.state.oam.*
 
+typealias ActionWrapper = (Action) -> Action
+
 class PlanBuilder(
     private val mapData: MapCells,
     private val levelData: LevelMapCellsLookup,
@@ -27,6 +29,7 @@ class PlanBuilder(
         private set
     private var level: Int = OVERWORLD_LEVEL
     private var segments = mutableListOf<PlanSegment>()
+    var actionWrapper: ActionWrapper? = null
 
     private var rememberLoc: MapLoc = 0
 
@@ -129,7 +132,7 @@ class PlanBuilder(
             // have to wait for the triforce animation
             // useless
 //        goIn(GamePad.None, 500)
-            if (consume && (level != 7 && level != 8)) {
+            if (consume && level !in listOf(7, 8, 9)) {
                 // i found link going back and forth
                 goInConsumeCompleteIfMapChanges(
                     exitDirection.toGamePad(), 20)
@@ -1065,7 +1068,7 @@ class PlanBuilder(
 
     private fun add(loc: MapLoc, action: Action): PlanBuilder {
         lastMapLoc = loc
-        plan.add(action)
+        plan.add(actionWrapper?.let { it(action) } ?: action)
         return this
     }
 }
