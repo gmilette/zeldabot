@@ -60,10 +60,26 @@ fun level3TriggerBombThenDo(action: Action) = Level3SequenceThenDo(
     ), action
 )
 
+class BombRetryTimer(private val limit: Int = 500) {
+    var frames = 0
+        private set
+    private var wasPlacingBomb = true
+
+    fun shouldRestart(placingBomb: Boolean): Boolean {
+        if (wasPlacingBomb && !placingBomb) frames = 0
+        wasPlacingBomb = placingBomb
+        frames++
+        if (frames <= limit) return false
+        frames = 0
+        wasPlacingBomb = true
+        return true
+    }
+}
+
 class BombThenMove(bombLoc: FramePoint = InLocations.topMiddleBombSpot,
                    moveTo: MoveTo): WrappedAction(moveTo) {
 
-   private var ct = 0
+    private val retry = BombRetryTimer()
     // keep doing this until moveTo Succeeds
     val sequence = OrderedActionSequence(
         mutableListOf(
@@ -73,16 +89,14 @@ class BombThenMove(bombLoc: FramePoint = InLocations.topMiddleBombSpot,
     )
 
     override fun nextStep(state: MapLocationState): GamePad {
-        ct++
-        if (ct > 500) {
+        if (retry.shouldRestart(placingBomb = sequence.currentAction is Bomb)) {
             sequence.restart()
-            ct = 0
         }
         return sequence.nextStep(state)
     }
 
     override val name: String
-        get() = "Bomb then ${super.name} doing ${sequence.stepName} $ct"
+        get() = "Bomb then ${super.name} doing ${sequence.stepName} ${retry.frames}"
 }
 
 class Level3SequenceThenDo(private val sequence: OrderedActionSequence, action: Action) : WrappedAction(action) {
