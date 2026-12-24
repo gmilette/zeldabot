@@ -204,6 +204,7 @@ object Addresses {
        * │ 0x12       │ arrow: $1x flying, $2x spark ($28 after a hit). Wand swing: $3x (starts at $31)
        */
       val state = 0x00B9
+      const val STATE_FIRE = 0x20
 
       object Index {
          val sword = 0

@@ -897,11 +897,8 @@ class PlanBuilder(
         val burnFrom = from.pointModifier(MapConstants.twoGrid)(to)
         val opposite = from.opposite()
 
-        val directionExit: Direction = mapCell(lastMapLoc).exits.keys.firstNotNullOf {
-            if (mapCell(lastMapLoc).exits[it]?.isNotEmpty() == true) it else null
-        }
-        val mod = directionExit.mapLocModifier()
-        val exitLoc = mod(lastMapLoc)
+        val exit = mapCell(lastMapLoc).nearestExit(burnFrom) ?: opposite
+        val exitLoc = exit.mapLocModifier()(lastMapLoc)
         plan.add(makePositionBurn(burnFrom, opposite.toGamePad(), to, exitLoc))
 
 //        goIn(opposite.toGamePad(), 16)
@@ -913,7 +910,7 @@ class PlanBuilder(
         OrderedActionSequence(listOf(
             InsideNav(burnFrom, tag = "burn position"),
             GoIn(MapConstants.fourthGrid, direction, desiredDirection = direction.toDirection(), reset = true),
-            GoIn(2, GamePad.B, reset = true),
+            LightFire(direction.toDirection()),
             GoIn(75, GamePad.None, reset = true),
             CompleteIfMapChanges(WaitUntilFireIsGone()),
             if (retry) {

@@ -130,6 +130,11 @@ data class Inventory(
     val isItemMenuOpen by lazy { menuPhase == ItemMenuPhase.Open }
     val selectedItem by lazy { api.readCPU(Addresses.selectedItem) }
     val hasWand by lazy { api.readCpuB(Addresses.hasRod) }
+    val isCandleFireLit by lazy {
+        listOf(Addresses.LinkProjectileAddr.Index.bomb, Addresses.LinkProjectileAddr.Index.bomb2).any {
+            api.readCPU(Addresses.LinkProjectileAddr.state + it) and 0xF0 == Addresses.LinkProjectileAddr.STATE_FIRE
+        }
+    }
     val numBombs = api.readCPU(Addresses.numBombs)
     val numRupees = api.readCPU(Addresses.numRupees)
     val hasRupees: Boolean
