@@ -69,6 +69,10 @@ data class FrameState(
     val isShopOpen: Boolean by lazy {
         personState == Addresses.SHOPKEEPER_SELLS
     }
+    /** his text is over, so he takes the bait */
+    val isGrumbleListening: Boolean by lazy {
+        personState == Addresses.GRUMBLE_LISTENS
+    }
     private val personState: Int by lazy {
         api.readCPU(Addresses.More.objState + 1)
     }

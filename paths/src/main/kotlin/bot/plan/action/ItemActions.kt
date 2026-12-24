@@ -240,6 +240,8 @@ open class WaitAtMost(
 
 class WaitUntilShopIsOpen : WaitAtMost(350, "shop is open", { it.frameState.isShopOpen })
 
+class WaitUntilGrumbleListens : WaitAtMost(200, "grumble listens", { it.frameState.isGrumbleListening })
+
 private val FrameState.hasOldWoman
     get() = enemies.any { it.tile == oldWoman }
 

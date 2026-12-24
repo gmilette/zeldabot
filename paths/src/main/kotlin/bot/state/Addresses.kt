@@ -432,7 +432,8 @@ object Addresses {
 
    const val fluteTimer = 0x003C
    const val usedFlute  = 0x051B
-   const val SHOPKEEPER_SELLS = 2 // state of object 1 in a cave: 0 = prices, 1 = text, 2 = link can buy
+   const val SHOPKEEPER_SELLS = 2
+   const val GRUMBLE_LISTENS = 1 // state of object 1 in a cave: 0 = prices, 1 = text, 2 = link can buy
    const val whirlwindTeleporting = 0x0522 // 1 = carrying link away, 2 = dropping him off
    const val whirlwindLevelIndex = 0x0523 // the level of the next ride, 0 = level 1, not limited to 0-7
 

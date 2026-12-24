@@ -84,7 +84,6 @@ object Level5Plan {
             left
             left
             seg("get past bunnies")
-            switchToArrow() // is it in right spot?
             leftm
             digdoggerWhistle()
             seg("Now destroy him")
