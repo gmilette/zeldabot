@@ -74,7 +74,7 @@ class GridCustomizer(
 
     fun customize(param: ZRouteParam): CostMap {
         val costsF = initialMap.copy()
-        setEnemyCostsByIntersect(costsF, param.enemies, param.projectiles, 0)
+        setEnemyCostsByIntersect(costsF, param.enemies.filterNot { it.stunnedUntilPassedBy(param.start) }, param.projectiles, 0)
         setForceHighCost(costsF, param.rParam.forceHighCost)
         return costsF
     }
@@ -113,6 +113,12 @@ class GridCustomizer(
 //        setEnemyCostsAll(costsF, enemyRect)
         setEnemyCosts(costsF, enemyRect)
     }
+
+    // two enemy widths, link walks at least one pixel per frame
+    private val FRAMES_TO_WALK_PAST = MapConstants.twoGrid
+
+    private fun FramePoint.stunnedUntilPassedBy(link: FramePoint): Boolean =
+        agent?.let { MovementPrediction.harmlessFor(it, distTo(link) + FRAMES_TO_WALK_PAST) } ?: false
 
     private fun progress(pt: FramePoint, progress: Int): FramePoint {
         val agent = pt.agent ?: return pt

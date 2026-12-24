@@ -57,6 +57,9 @@ object MovementPrediction {
         return agent.copy(point = movedPoint)
     }
 
+    /** the game tests no contact between link and a stunned enemy, so it is harmless */
+    fun harmlessFor(agent: Agent, frames: Int): Boolean = agent.leastStunFrames() >= frames
+
     private const val DEFAULT_PX_PER_FRAME = 0.5
 
     private val stationaryTypes = setOf(EnemyObjectTypes.tektite1, EnemyObjectTypes.tektite2, EnemyObjectTypes.boulder, EnemyObjectTypes.wizzrobeRed)
@@ -74,6 +77,8 @@ object MovementPrediction {
     fun Agent.stunFramesRemaining(timers: StunCycle): Int =
         if (!isStunned) 0
         else timers.stunCycle + (stunnedLeft - 1) * 10
+
+    private fun Agent.leastStunFrames(): Int = stunFramesRemaining(StunCycleDetector.UNKNOWN)
 
     fun Agent.stoppedFrames(timers: StunCycle, frames: Int): Int {
         if (timers.clockActive) return frames
