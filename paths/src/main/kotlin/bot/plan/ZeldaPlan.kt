@@ -25,6 +25,9 @@ import sequence.findpaths.Plan
 
 object ZeldaPlan {
     private const val DO_HARVEST: Boolean = false
+    private const val MAX_RUPEES = 255
+    private const val RING_PRICE = 250
+    private const val RED_POTION_PRICE = 68
 
     fun makeMasterPlan(hyrule: Hyrule, mapData: MapCells, levelData: LevelMapCellsLookup): MasterPlan {
         val router = OverworldRouter(hyrule)
@@ -87,9 +90,12 @@ object ZeldaPlan {
 //            1 using level1 // 238, 219 (after)
 
             // collect loot loop
-            obj(Dest.Secrets.forest10Mid)
-            // probably don't need this, but the margin is about 15 so yea get it
-            obj(Dest.Secrets.bomb30Start) // 253
+            detourFrom(86, worthIt = ::shortForRing) {
+                obj(Dest.Secrets.forest10Mid)
+            }
+            detourFrom(101, worthIt = ::shortForRing) {
+                obj(Dest.Secrets.bomb30Start) // 253
+            }
             greenPotion()
             ringLevels()
             refillPotion(Dest.Shop.potionShopWest, turnOff = 101)
@@ -129,7 +135,9 @@ object ZeldaPlan {
             // more money
             obj(Dest.Shop.candleShopEast) // 199
             "money for shield".seg()
-            obj(Dest.Secrets.forest10Mid91)
+            detourFrom(91, worthIt = { it.frameState.inventory.numRupees + 100 < MAX_RUPEES }) {
+                obj(Dest.Secrets.forest10Mid91)
+            }
             obj(Dest.Secrets.forest100South) // 239
 //            startHereAtAfterLevel5()
             "get shield".seg()
@@ -281,6 +289,13 @@ object ZeldaPlan {
             obj(Dest.Shop.potionShopLevel6, Objective.ItemLoc.Right, action = false)
         }
     }
+
+    /** on the way to the ring link fills up his potion, and gets 100 rupees from [fireBurn100] */
+    private fun shortForRing(state: MapLocationState): Boolean =
+        shortForRing(state.frameState.inventory.numRupees, state.frameState.inventory.hasFullPotion)
+
+    internal fun shortForRing(rupees: Int, hasFullPotion: Boolean): Boolean =
+        minOf(rupees - (if (hasFullPotion) 0 else RED_POTION_PRICE) + 100, MAX_RUPEES) < RING_PRICE
 
     private fun PlanBuilder.ringLevels() {
         add {
