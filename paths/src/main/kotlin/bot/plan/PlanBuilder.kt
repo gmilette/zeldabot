@@ -752,7 +752,8 @@ class PlanBuilder(
     private fun bombThenGoIn(entrance: FramePoint, itemLoc: FramePoint = InLocations.Overworld.centerItem, showLetter: Boolean = false): PlanBuilder {
         bomb(entrance.copy(y = entrance.y + 8), faceFirst = Direction.Up)
 
-        add(lastMapLoc, CompleteIfMapChanges(ReBombIfNecessary(InsideNav(entrance, makePassable = entrance))))
+        // the wall opens when the bomb bursts, so he must not dodge the smoke
+        add(lastMapLoc, CompleteIfMapChanges(ReBombIfNecessary(InsideNav(entrance, ignoreProjectiles = true, makePassable = entrance))))
 
         goIn(GamePad.MoveUp, 5)
 
