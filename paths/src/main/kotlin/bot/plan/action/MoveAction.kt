@@ -490,7 +490,9 @@ class MoveTo(
             routeTo.routeTo(state, exits, RouteTo.RouteParam(allowBlock = allowBlocking,
                 allowAttack = allowAttack && !state.frameState.isInCave,
                 overrideMapCell = overrideMapCell,
-                rParam = RouteTo.RoutingParamCommon(forceHighCost = doorsToAvoid(state)))
+                rParam = RouteTo.RoutingParamCommon(
+                    forceImpassable = listOfNotNull(pushedBlock(state)),
+                    forceHighCost = doorsToAvoid(state)))
             )
         } else {
             movedIn++
@@ -507,6 +509,9 @@ class MoveTo(
         } else {
             emptyList()
         }
+
+    private fun pushedBlock(state: MapLocationState): FramePoint? =
+        if (state.frameState.isLevel) state.frameState.trigger.movedBlock(pushedFrom = null) else null
 
     private fun secretRoomExit(state: MapLocationState): List<FramePoint>? =
         when {

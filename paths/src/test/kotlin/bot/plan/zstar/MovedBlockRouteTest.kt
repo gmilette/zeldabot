@@ -4,6 +4,7 @@ import bot.plan.InLocations.Push
 import bot.plan.InLocations.StairsLocation
 import bot.plan.action.RouteTo
 import bot.state.FramePoint
+import bot.state.map.Direction
 import bot.state.map.Hyrule
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThan
@@ -40,5 +41,26 @@ class MovedBlockRouteTest {
 
         route.last() shouldBe stairs
         route.size shouldBeLessThan 80
+    }
+
+    @Test
+    fun `link goes around the block he pushed towards the door`() {
+        val room = Hyrule().levelMap.cell(4, 18)
+        val block = FramePoint(112, 80)
+        val door = room.exitsFor(Direction.Right)!!
+
+        fun leave(forceImpassable: List<FramePoint>) = room.zstar.route(
+            ZStar.ZRouteParam(
+                start = FramePoint(96, 80),
+                targets = door,
+                rParam = RouteTo.RoutingParamCommon(forceImpassable = forceImpassable)
+            )
+        )
+        fun List<FramePoint>.enters(block: FramePoint) =
+            any { it.x in block.x - 15..block.x + 15 && it.y in block.y - 7..block.y + 7 && it.x > 96 }
+
+        leave(emptyList()).enters(block) shouldBe true
+        leave(listOf(block)).enters(block) shouldBe false
+        door.contains(leave(listOf(block)).last()) shouldBe true
     }
 }
