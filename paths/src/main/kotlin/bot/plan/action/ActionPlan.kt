@@ -884,7 +884,8 @@ fun neededReachableLoot(state: MapLocationState): List<Agent> {
         // always get the fairy, it will move into accessible area
         // there isn't a case where the key can appear unreachable
         // sometimes in level 1 in appears over water, but link can always retrieve it
-        it.tile == key || it.tile == fairy || halfInsidePassable(state, it.point, it.tile in LootKnowledge.halfSize)
+        it.tile == key || it.tile == fairy ||
+                (halfInsidePassable(state, it.point, it.tile in LootKnowledge.halfSize) && LootReach.canTake(state, it))
     }
 }
 
@@ -978,7 +979,7 @@ class GetLoot(
 
     override fun nextStep(state: MapLocationState): GamePad {
         d { " GET LOOT" }
-        val lootList = if (getGannonLoot) hasTriforce(state) else state.neededLoot
+        val lootList = if (getGannonLoot) hasTriforce(state) else neededReachableLoot(state).ifEmpty { state.neededLoot }
 
         val loot = lootList.sortedBy {
             it.point.distTo(state.link)

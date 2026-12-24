@@ -1,5 +1,6 @@
 package bot.state.map
 
+import bot.plan.zstar.NeighborFinder
 import bot.plan.zstar.ZStar
 import bot.state.*
 import bot.state.map.destination.DestType
@@ -153,6 +154,9 @@ class MapCell(
 
     var exits = mutableMapOf<Direction, MutableList<FramePoint>>()
     val zstar: ZStar = ZStar(passable, halfPassable, isLevel)
+
+    // not changed by routes, unlike the one zstar uses
+    val walking = NeighborFinder(passable, halfPassable, isLevel)
 
     val exitNames: String
         get() {
