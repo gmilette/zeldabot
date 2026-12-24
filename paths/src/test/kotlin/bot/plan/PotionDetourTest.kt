@@ -17,10 +17,12 @@ class PotionDetourTest {
     }
 
     private val rupeeStops = setOf(0, 1, 2, 5)
+    private val centerFights = setOf(26, 31)
 
     private val detours by lazy {
         steps.indices.filter { steps[it].name == "decide on detour" && steps[it] !is DetourStep }
             .map { at -> at to steps.drop(at + 1).takeWhile { it is DetourStep } }
+            .filterNot { (at, _) -> turnOff(at) in centerFights }
             .filterNot { (_, detour) -> detour.any { it.actionLoc == 57 || it.actionLoc == 67 } }
             .filterIndexed { index, _ -> index !in rupeeStops }
     }

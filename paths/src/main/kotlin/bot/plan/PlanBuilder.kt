@@ -291,6 +291,12 @@ class PlanBuilder(
         get() {
             // need to redo this so that link moves back to the position
             add(lastMapLoc, lootAndKill(KillAll(considerEnemiesInCenter = true)))
+            // a clock freezes them out of his reach until he leaves the room
+            onlyIf({ it.frameState.clockActivated && it.numEnemiesAliveInCenter() > 0 }) {
+                leftm
+                rightm
+                add(lastMapLoc, lootAndKill(KillAll(considerEnemiesInCenter = true)))
+            }
             goTo(FramePoint(3.grid, 8.grid))
 //            goTo(FramePoint(7.grid, 7.grid)) // second to bottom
             goTo(FramePoint(8.grid, 8.grid)) // bottom center
