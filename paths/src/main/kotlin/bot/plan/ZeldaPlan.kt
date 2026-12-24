@@ -333,10 +333,6 @@ object ZeldaPlan {
 
     private fun PlanBuilder.end() {
         add {
-            // junk
-            left
-            right
-            right
             end
         }
     }
