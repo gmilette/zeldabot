@@ -455,8 +455,10 @@ private fun inCorrectMap(state: MapLocationState, action: Action): Boolean =
 
 fun lootAndMove(moveTo: Action) =
     DecisionAction(Optional(GetLoot()), moveTo) { state ->
-        inCorrectMap(state, moveTo) &&
-        neededReachableLoot(state).isNotEmpty().also {
+        shouldLootBeforeMove(
+            arrived = !inCorrectMap(state, moveTo),
+            inCave = state.frameState.isInCave,
+        ) { neededReachableLoot(state) }.also {
             d { " do I need loot? $it loc=${state.frameState.mapLoc} moveLoc=${moveTo.actionLoc}" }
             for (agent in state.loot) {
                 d { " all loot $agent" }
@@ -466,6 +468,10 @@ fun lootAndMove(moveTo: Action) =
             }
         }
     }
+
+// the price signs in a shop look like loot
+internal fun shouldLootBeforeMove(arrived: Boolean, inCave: Boolean, reachableLoot: () -> List<Agent>): Boolean =
+    !arrived && !inCave && reachableLoot().isNotEmpty()
 
 fun escapeCaveAndLootAndMove(moveTo: Action) = DecisionAction(moveTo, lootAndMove(moveTo)) { state ->
     state.frameState.isInCave

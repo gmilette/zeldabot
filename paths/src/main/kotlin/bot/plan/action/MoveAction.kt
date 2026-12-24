@@ -490,8 +490,9 @@ class MoveTo(
 
         return if (!arrived) {
             routeTo.routeTo(state, exits, RouteTo.RouteParam(allowBlock = allowBlocking,
-                allowAttack = allowAttack,
-                overrideMapCell = overrideMapCell)
+                allowAttack = allowAttack && !state.frameState.isInCave,
+                overrideMapCell = overrideMapCell,
+                rParam = RouteTo.RoutingParamCommon(forceHighCost = doorsToAvoid(state)))
             )
         } else {
             movedIn++
@@ -501,6 +502,13 @@ class MoveTo(
 
     override val name: String
         get() = "Move from ${this.fromLoc} to ${this.next.mapLoc}"
+
+    private fun doorsToAvoid(state: MapLocationState): List<FramePoint> =
+        if (state.frameState.isOverworld && !state.frameState.isInCave) {
+            listOfNotNull(state.overworldDoor.inRoom(state.frameState.mapLoc))
+        } else {
+            emptyList()
+        }
 
     private fun secretRoomExit(state: MapLocationState): List<FramePoint>? =
         when {

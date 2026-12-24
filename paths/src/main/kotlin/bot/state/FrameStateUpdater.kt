@@ -125,6 +125,7 @@ class FrameStateUpdater(
         }
         state.framesOnScreen++
         state.frameState = frame
+        state.overworldDoor.update(frame.gameMode, frame.mapLoc, frame.link.point)
 
         // game mode 8, is the dead screen
         // 11 is cave
