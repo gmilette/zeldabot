@@ -462,6 +462,9 @@ object Addresses {
       )
       // slot 0 is link
       val objState = 0x00AC
+      const val objAngleFraction = 0x0380
+      const val objAngleWhole = 0x0394
+      const val patraManeuver = 0x045F
 
       // counts down so that stun timers only decrease once per 10 frames
       val stunCycle = 0x0026

@@ -204,12 +204,7 @@ object AttackActionDecider {
         val enemiesClose = enemies
             .filter { link.distTo(it.point) < MapConstants.sixGrid }
             .sortedBy { it.point.distTo(link) }
-            .map {
-                // stun cycle must be progressed
-                val distanceMovedWhileSwinging = MovementPrediction.whileSwinging(it, stunCycle)
-                //DISTANCE_MOVED_WHILE_SWINGING
-                it.point.direction?.pointModifier(distanceMovedWhileSwinging)(it.point) ?: it.point
-            } // move the enemies by approximately 2 in their current direction
+            .flatMap { MovementPrediction.pointsWhileSwordOut(it, stunCycle) }
             .map { if (smallTarget) it.toCenteredRect() else it.toRect16() }
 
         logDebugInfo(enemiesClose, swords, enemies.points, link, from, smallTarget)

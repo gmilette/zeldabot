@@ -22,6 +22,18 @@ object MovementPrediction {
         return agent.predictPixels(cycle, FRAMES_BEFORE_HIT_WINDOW)
     }
 
+    /**
+     * where the enemy is while the sword is out, several points if it is too fast for one
+     */
+    fun pointsWhileSwordOut(agent: Agent, cycle: StunCycle): List<FramePoint> {
+        val orbit = agent.orbit
+        if (orbit != null && !cycle.clockActive) {
+            return (FRAMES_BEFORE_HIT_WINDOW until FRAMES_FULL_SWING - 1 step 2).map { orbit.move(agent.point, it) }
+        }
+        val moved = whileSwinging(agent, cycle)
+        return listOf(agent.point.direction?.pointModifier(moved)?.invoke(agent.point) ?: agent.point)
+    }
+
     fun progress(agents: List<Agent>, progress: Int, clockActive: Boolean = false): List<Agent> =
         if (clockActive) agents else agents.map { progress(it, progress) }
 
@@ -49,6 +61,7 @@ object MovementPrediction {
 
     fun progress(agent: Agent, progress: Int): Agent {
         if (progress == 0) return agent
+        agent.orbit?.let { return agent.copy(point = it.move(agent.point, progress), orbit = it.after(progress)) }
         // link stuns it again before it gets far, so where it would be long after is no guide to where to hit it
         val frames = if (agent.isStunned) minOf(progress, MAX_FRAMES_AHEAD_STUNNED) else progress
         val later = agent.copy(stunnedLeft = (agent.stunnedLeft - stunTicks(frames)).coerceAtLeast(0))

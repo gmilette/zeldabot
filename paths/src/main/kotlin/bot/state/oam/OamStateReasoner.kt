@@ -121,9 +121,24 @@ class OamStateReasoner(
             shootTimer = memory.shootTimer,
             wantsToShoot = memory.wantsToShoot,
             slot = memory.index,
-            isHalfWidth = memory.isHalfWidth
+            isHalfWidth = memory.isHalfWidth,
+            orbit = patraOrbit(memory)
         )
     }
+
+    private val patraManeuver: Lazy<Int> = lazy { api.readCPU(Addresses.More.patraManeuver) }
+
+    private fun angleOf(slot: Int): Int =
+        api.readCPU(Addresses.More.objAngleWhole + 1 + slot) * 256 + api.readCPU(Addresses.More.objAngleFraction + 1 + slot)
+
+    private fun patraOrbit(memory: DirectionByMemoryLookup.PointAndDamage): PatraOrbit? =
+        if (memory.type in EnemyObjectTypes.patraChildren) {
+            // the first small eye starts on the round ring, the second kind on the small one
+            val wideWhen = if (memory.type == EnemyObjectTypes.patraChild1) 0 else 1
+            PatraOrbit(memory.type, { angleOf(memory.index) }, lazy { patraManeuver.value == wideWhen })
+        } else {
+            null
+        }
 
     private fun hasBounced(memory: DirectionByMemoryLookup.PointAndDamage): Boolean =
         memory.type in EnemyObjectTypes.bouncingShots &&
