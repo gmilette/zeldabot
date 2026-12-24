@@ -103,6 +103,5 @@ fun PlanBuilder.digdoggerWhistle(moveIn: GamePad = GamePad.MoveLeft) {
         switchToWhistle()
         useItem()
         waitUntilWhistleDone()
-        switchToBoomerang
     }
 }
