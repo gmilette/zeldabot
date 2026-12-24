@@ -22,6 +22,11 @@ object EnemyObjectTypes {
     fun isBouncedShot(type: Int, objState: Int): Boolean =
         type in bouncingShots && (objState and 0xF0) == STATE_BOUNCING
 
+    private const val WIZZROBE_FADING = 0x40
+
+    // the teleporting wizzrobe counts down from $FF; below $40 it is not in the room
+    fun isWizzrobeGone(objState: Int): Boolean = objState < WIZZROBE_FADING
+
     /**
      * Gleeok 1–4 are the number of heads, in order.
      * bubbleFlashing is the one that blocks the sword temporarily. Between bubble2 and bubble3, one blocks the sword until a fairy and the other unblocks it, but the code doesn’t say which is which.

@@ -43,8 +43,29 @@ class OamStateReasoner(
 
     private val DEBUG = false
 
-    fun agents(): List<Agent> =
-        sprites.map { it.toAgent() }
+    fun agents(): List<Agent> {
+        val drawn = sprites.map { it.toAgent() }
+        return drawn + undrawnWizzrobes(drawnSlots = drawn.filter { it.type != 0 }.map { it.slot }.toSet())
+    }
+
+    // a wizzrobe that appears or teleports is drawn only every other frame, but it is there all the time
+    private fun undrawnWizzrobes(drawnSlots: Set<Int>): List<Agent> =
+        lookup.allSlots
+            .filter { it.type in EnemyObjectTypes.wizzrobes && it.index !in drawnSlots }
+            .filter { WizzrobeInSlot(it).isThere }
+            .map { slot ->
+                val color = if (slot.type == EnemyObjectTypes.wizzrobeRed) MonsterColor.red else MonsterColor.blue
+                SpriteData(SPRITE_COUNT + slot.index, slot.point, Monsters.wizzrobe.tile.first(), color,
+                    color = color, combine = combine, isOverworld = isOverworld).toAgent(slot)
+            }
+
+    private inner class WizzrobeInSlot(private val slot: DirectionByMemoryLookup.PointAndDamage) {
+        private val state: Int by lazy { api.readCPU(Addresses.More.objState + 1 + slot.index) }
+        private val metastate: Int by lazy { api.readCPU(Addresses.More.objMetastate.first() + 1 + slot.index) }
+
+        val isThere: Boolean
+            get() = (slot.type != EnemyObjectTypes.wizzrobeRed || !EnemyObjectTypes.isWizzrobeGone(state)) && metastate == 0
+    }
 
     fun tilesUncombined(): List<Tile> =
         spritesUncombined.map { it.tile }
@@ -67,8 +88,6 @@ class OamStateReasoner(
         )
 
     private fun SpriteData.toAgent(): Agent {
-        val tileAttribute = tile to attribute
-
         val memory = lookup.closest(point)
         if (tile in EnemyGroup.projectiles) {
             SpriteMatchLog.note(this, memory, lookup.allSlots)
@@ -80,6 +99,12 @@ class OamStateReasoner(
             }
             return fromSpriteData().also { e { "EMPTY AGENT DETECTED, not memory at point $point" } }
         }
+
+        return toAgent(memory)
+    }
+
+    private fun SpriteData.toAgent(memory: DirectionByMemoryLookup.PointAndDamage): Agent {
+        val tileAttribute = tile to attribute
 
         d(DEBUG) { "memory: $memory"}
         // currently testing this, possibly could use & or || to check that both agree
