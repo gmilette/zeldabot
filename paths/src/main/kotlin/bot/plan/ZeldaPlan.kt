@@ -16,6 +16,7 @@ import bot.plan.runner.MasterPlan
 import bot.state.*
 import bot.state.map.*
 import bot.state.map.destination.Dest
+import bot.state.map.destination.DestType
 import bot.state.map.destination.ZeldaItem
 import bot.state.map.level.LevelMapCellsLookup
 import bot.state.map.level.LevelSpecBuilder
@@ -91,7 +92,7 @@ object ZeldaPlan {
             obj(Dest.Secrets.bomb30Start) // 253
             greenPotion()
             ringLevels()
-            greenPotion()
+            refillPotion(Dest.Shop.potionShopWest, turnOff = 101)
             arrowAndHearts()
 
             // doesn't seem necessary
@@ -244,6 +245,15 @@ object ZeldaPlan {
         }
     }
 
+    private fun PlanBuilder.refillPotion(shop: DestType, turnOff: MapLoc) {
+        add {
+            enoughForPotion
+            detourFrom(turnOff, worthIt = { !it.frameState.inventory.hasFullPotion }) {
+                obj(shop, Objective.ItemLoc.Right)
+            }
+        }
+    }
+
     private fun PlanBuilder.greenPotion() {
         add {
             enoughForPotion
@@ -307,7 +317,7 @@ object ZeldaPlan {
 //            routeTo(100)
             // getPotionConditionally()
             // for now just always buy the big potion
-            greenPotion()
+            refillPotion(Dest.Shop.potionShopWest, turnOff = 100)
             killUntilGetBomb
             // get the potion here if have enough cash
             // possibly only need to refill
@@ -418,7 +428,7 @@ object ZeldaPlan {
         if (endLevel2BoomerangPickup) {
             2 using levelPlan2Boomerang
             seg("pre 8 potion")
-            forestPotion()
+            refillPotion(Dest.Shop.potionShopForest, turnOff = 93)
         } //7.5, 8
 
         phase("pre 8 harvest")
@@ -445,7 +455,7 @@ object ZeldaPlan {
         whistleTo(level = 3, thenFrom = 93)
         enoughForBait
         obj(Dest.Shop.blueRing, itemLoc = Dest.Shop.ItemLocs.bait, position = true)
-        greenPotion()
+        refillPotion(Dest.Shop.potionShopWest, turnOff = 84)
         obj(Dest.Fairy.brownForest)
         // prob do before level 7 too
         if (DO_HARVEST) {
@@ -455,7 +465,7 @@ object ZeldaPlan {
         if (DO_HARVEST) {
             routeNearLevel3ToGetBombs()
         }
-        greenPotion()
+        refillPotion(Dest.Shop.potionShopWest, turnOff = 100)
         right
         right
 

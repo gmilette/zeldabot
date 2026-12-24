@@ -165,6 +165,19 @@ class PlanBuilder(
         return this
     }
 
+    /** goes back to where it turned off, so the steps after it work with or without the detour */
+    fun detourFrom(turnOff: MapLoc, worthIt: (MapLocationState) -> Boolean, steps: PlanBuilder.() -> Unit) {
+        routeTo(turnOff)
+        val detour = Detour(worthIt)
+        add(turnOff, detour.decide)
+        makeSegment()
+        val before = segments.toList()
+        steps()
+        routeTo(turnOff)
+        makeSegment()
+        segments = (before + segments.drop(before.size).map { it.copy(plan = it.plan.map(detour::step)) }).toMutableList()
+    }
+
     fun String.seg() {
         seg(this)
     }
