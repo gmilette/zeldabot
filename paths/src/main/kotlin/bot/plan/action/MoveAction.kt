@@ -152,23 +152,21 @@ class InsideNav(
     private val highCost: List<FramePoint> = emptyList(),
     private val addPushed: Boolean = true, // just always check for it
     private val allowAttack: Boolean = true,
+    private val pushedFrom: FramePoint? = null,
 ) : Action {
     private val routeTo = RouteTo.hardlyReplan(ignoreProjectiles = ignoreProjectiles)
     override fun complete(state: MapLocationState): Boolean =
         state.frameState.link.point == point
 
     override fun nextStep(state: MapLocationState): GamePad {
-        val highCostList = if (addPushed && state.frameState.trigger.hasBeenPushed() && state.frameState.trigger.hasPushBlock()) {
-            highCost + state.frameState.trigger.pushBlockPoint
-        } else {
-            highCost
-        }
+        val movedBlock = if (addPushed) state.frameState.trigger.movedBlock(pushedFrom) else null
         return routeTo.routeTo(state, listOf(point),
             RouteTo.RouteParam(
                 allowAttack = allowAttack,
                 rParam = RouteTo.RoutingParamCommon(
                     forcePassable = makePassable?.let { listOf(makePassable) } ?: emptyList(),
-                    forceHighCost = highCostList)
+                    forceImpassable = listOfNotNull(movedBlock),
+                    forceHighCost = highCost)
             )
         )
     }

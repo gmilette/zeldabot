@@ -25,6 +25,10 @@ class PassableGridCustomizer(
     fun customizePassable(param: ZRouteParam): PassableMap {
         val passable = resetPassable(param.start)
         setForcePassable(passable, param.rParam.forcePassable)
+        setForcePassable(passable, param.rParam.forceImpassable, setTo = false)
+        if (param.rParam.forceImpassable.any { it.stopsLinkAt(param.start) }) {
+            setForcePassable(passable, listOf(param.start))
+        }
         return passable
     }
 
@@ -43,6 +47,11 @@ class PassableGridCustomizer(
         }
         return passable
     }
+
+    // only the lower half of Link collides
+    private fun FramePoint.stopsLinkAt(link: FramePoint): Boolean =
+        link.x in x - MapConstants.oneGrid + 1 until x + MapConstants.oneGrid &&
+            link.y in y - MapConstants.oneGrid + 1 until y + MapConstants.halfGrid
 
     private fun setForcePassable(passable: PassableMap, passableSpot: List<FramePoint> = emptyList(), setTo: Boolean = true) {
         if (passableSpot.isNotEmpty()) {

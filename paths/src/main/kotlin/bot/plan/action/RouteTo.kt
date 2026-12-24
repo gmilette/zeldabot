@@ -87,6 +87,7 @@ class RouteTo(val params: Param = Param()) {
 
     data class RoutingParamCommon(
         val forcePassable: List<FramePoint> = emptyList(),
+        val forceImpassable: List<FramePoint> = emptyList(),
         // could be used to avoid spots in front of sword guys too
         val forceHighCost: List<FramePoint> = emptyList(),
         /**

@@ -216,6 +216,7 @@ object Addresses {
    }
 
    val pushBlockY = 0x008F
+   val pushBlockDir = 0x00A3
    val ememiesY = listOf(
       0x0085, // link is at 0084
       0x0086,
