@@ -402,8 +402,14 @@ object ZeldaPlan {
         5 using level5
 
         phase("Gear for level 8")
-        seg("pre 8 potion")
-        forestPotion()
+        if (endLevel2BoomerangPickup) {
+            seg("whistle to level 2")
+            whistleTo(level = 2, thenFrom = 27)
+            switchToBoomerang
+        } else {
+            seg("pre 8 potion")
+            forestPotion()
+        }
 //        greenPotion() // for now, but there is a closer one for sure
 
 //            obj(Dest.Shop.potionShopWest, itemLoc = Dest.Shop.ItemLocs.redPotion)
@@ -415,6 +421,8 @@ object ZeldaPlan {
         phase("get magic boomerang")
         if (endLevel2BoomerangPickup) {
             2 using levelPlan2Boomerang
+            seg("pre 8 potion")
+            forestPotion()
         } //7.5, 8
 
         phase("pre 8 harvest")
@@ -437,6 +445,8 @@ object ZeldaPlan {
         }
 
         phase("items for level 7")
+        // the shops are closer to level 3
+        whistleTo(level = 3, thenFrom = 93)
         enoughForBait
         obj(Dest.Shop.blueRing, itemLoc = Dest.Shop.ItemLocs.bait, position = true)
         greenPotion()

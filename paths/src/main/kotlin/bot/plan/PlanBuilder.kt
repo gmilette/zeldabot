@@ -833,6 +833,14 @@ class PlanBuilder(
         switchToItem(Inventory.Selected.letter)
     }
 
+    /** [level] must be the next higher level link has the triforce of, counting from the last ride */
+    fun whistleTo(level: Int, thenFrom: MapLoc): PlanBuilder {
+        val entrance = mapData.findObjective(Dest.level(level)).mapLoc
+        switchToWhistle()
+        add(entrance, RideWhirlwind(entrance, thenFrom))
+        return this
+    }
+
     fun switchToWhistle() {
         plan.add(SwitchToItemConditionally(Inventory.Selected.whistle))
     }

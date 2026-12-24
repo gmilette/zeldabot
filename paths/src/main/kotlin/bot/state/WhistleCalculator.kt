@@ -15,5 +15,9 @@ class WhistleCalculator(private val api: API) {
         api.readCPU(Addresses.usedFlute) and 0xFF != 0
     }
 
+    val isRidingWhirlwind: Boolean by lazy {
+        api.readCPU(Addresses.whirlwindTeleporting) and 0xFF != 0
+    }
+
     fun fluteWasUsedAndDone(): Boolean = fluteWasUsed && !isFlutePlaying
 }
