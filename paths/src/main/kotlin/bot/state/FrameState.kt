@@ -42,6 +42,8 @@ data class FrameState(
         get() = inventory.numBombs
     val life: Double
         get() = inventory.heartCalc.lifeInHearts()
+    val isHurt: Boolean
+        get() = inventory.heartCalc.missingHearts() > 0.5
     val damageNumber: Int
         get() = inventory.heartCalc.damageNumber()
 

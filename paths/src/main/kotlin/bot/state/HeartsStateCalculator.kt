@@ -154,6 +154,10 @@ class HeartsStateCalculator(private val inventory: Inventory) {
 
     fun lessHearts() = heartContainers() - heartContainersFull() + damageDecimal()
 
+    /** exact, the partial heart is 0xFF when it is full */
+    fun missingHearts(): Double =
+        heartContainers() - heartContainersFull() + (0xFF - inventory.damage) / 256.0
+
     fun makeHeartsFull(): Int {
         val containers = heartContainers() - 1
         val twoFull = "${containers}${containers}"

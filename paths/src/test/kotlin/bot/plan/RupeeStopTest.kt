@@ -12,7 +12,7 @@ class RupeeStopTest {
     }
 
     private val stops by lazy {
-        steps.indices.filter { steps[it].name == "decide on detour" }.take(3)
+        steps.indices.filter { steps[it].name == "decide on detour" }.slice(1..3)
     }
 
     @Test
