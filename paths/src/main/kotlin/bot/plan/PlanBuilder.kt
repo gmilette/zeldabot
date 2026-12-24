@@ -297,12 +297,14 @@ class PlanBuilder(
                 rightm
                 add(lastMapLoc, lootAndKill(KillAll(considerEnemiesInCenter = true)))
             }
-            goTo(FramePoint(3.grid, 8.grid))
+            onlyIf({ it.numEnemiesAliveInCenter() > 0 }) {
+                goTo(FramePoint(3.grid, 8.grid))
 //            goTo(FramePoint(7.grid, 7.grid)) // second to bottom
-            goTo(FramePoint(8.grid, 8.grid)) // bottom center
-            // shoot with arrows?
-            switchToArrow()
-            add(lastMapLoc, KillAllInCenter())
+                goTo(FramePoint(8.grid, 8.grid)) // bottom center
+                // shoot with arrows?
+                switchToArrow()
+                add(lastMapLoc, KillAllInCenter())
+            }
             return this
         }
     val killb: PlanBuilder
