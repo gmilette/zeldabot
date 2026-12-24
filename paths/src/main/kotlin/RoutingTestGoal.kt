@@ -12,6 +12,7 @@ import bot.state.Inventory
 import bot.state.MapLocationState
 import bot.state.map.Direction
 import bot.state.map.Hyrule
+import bot.state.oam.EnemyObjectTypes
 import bot.state.oam.swordDir
 import nintaco.api.API
 import java.lang.reflect.Proxy
@@ -59,8 +60,7 @@ object RoutingTestGoal {
         Direction.Right to 0xb8
     )
 
-    // has sword carriers and is not in levelsWithNotSword, so AttackableDecider applies the strict
-    // "absolutely don't attack front" rule rather than the looser wizzrobe one
+    // has darknuts, the only enemies AttackableDecider does not attack from the front
     const val swordLevel = 8
 
     fun syntheticState(
@@ -89,6 +89,7 @@ object RoutingTestGoal {
                 dir = if (swordEnemies) swordDir.dirFront(tile) ?: placed
                 else enemy.direction ?: Direction.None,
                 tile = tile,
+                type = if (swordEnemies) EnemyObjectTypes.darknutRed else 0,
                 // AttackableDecider works off state.aliveEnemies, which filters on exactly this
                 state = EnemyState.Alive,
                 hp = 1,
@@ -139,7 +140,7 @@ class ProductionGoal(
 ) {
     // attackableSpec must stay EMPTY: a non-empty list makes RoutePreparation mark every enemy
     // attackable from every direction, which skips AttackableDecider - the only place
-    // canAttackFront is enforced - and the goal then happily picks a square in front of a sword
+    // the shield of a darknut counts - and the goal then happily picks a square in front of a sword
     private val isGoal = IsGoal(exec, state, param)
 
     fun isGoal(point: FramePoint, isSafe: Boolean, framesProgressed: Int): Boolean =

@@ -14,19 +14,19 @@ import util.log.DecisionLog
 object AttackLongActionDecider {
     const val DEBUG = false
 
-    private fun isInsideEnoughToShoot(state: MapLocationState) =
+    private fun isInsideEnoughToShoot(state: MapLocationState, link: FramePoint) =
         if (state.frameState.isLevel) {
-            state.link.isInLevelMap
+            link.isInLevelMap
         } else {
             true
         }
 
-    private fun ableToShoot(state: MapLocationState): Boolean {
+    private fun ableToShoot(state: MapLocationState, link: FramePoint): Boolean {
         val swordIsFlying by lazy {
             state.frameState.projectileStatus.swordIsFlying
         }
         val canShoot = state.frameState.inventory.heartCalc.full(state)
-        val isInEnoughToShoot = isInsideEnoughToShoot(state)
+        val isInEnoughToShoot = isInsideEnoughToShoot(state, link)
         if (swordIsFlying) {
             d { " SWORD IS FLYING by sprite -->-->-->-->"}
         }
@@ -36,7 +36,7 @@ object AttackLongActionDecider {
     }
 
     fun shouldShootSword(state: MapLocationState, targets: List<Agent>, link: FramePoint = state.link, linkDir: Direction = state.frameState.link.dir): Boolean {
-        return ableToShoot(state) && targetInLongRange(state, targets, link, linkDir) != null
+        return ableToShoot(state, link) && targetInLongRange(state, targets, link, linkDir) != null
     }
 
     // problem: Need to pass in non-boomerangable enemies since they could potentially block projectiles
