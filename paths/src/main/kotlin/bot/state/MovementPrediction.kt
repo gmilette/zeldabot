@@ -20,8 +20,8 @@ object MovementPrediction {
         return agent.predictPixels(cycle, FRAMES_BEFORE_HIT_WINDOW)
     }
 
-    fun progress(agents: List<Agent>, progress: Int): List<Agent> =
-        agents.map { progress(it, progress) }
+    fun progress(agents: List<Agent>, progress: Int, clockActive: Boolean = false): List<Agent> =
+        if (clockActive) agents else agents.map { progress(it, progress) }
 
     fun progressUntilPassable(agent: Agent, progress: Int, passableMap: PassableMap): Agent {
         if (progress == 0) return agent

@@ -29,6 +29,7 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
         linkDir: Direction = state.frameState.link.dir,
         link: FramePoint = state.link
     ): PointMoveAction {
+        val clockActive = state.frameState.clockActivated
         val attackPossible = preparation.attackPossible
         val considerAttacks = RouteTo.allowAttack && attackPossible
         d(DEBUG) { " Determine route action consider=$considerAttacks "}
@@ -42,15 +43,15 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
             return PointMoveAction.ContinueAttack
         }
 
-        val safeToAttack = AttackActionBlockDecider.safeToAttack(link, MovementPrediction.progress(enemies, framesProgressed))
+        val safeToAttack = AttackActionBlockDecider.safeToAttack(link, MovementPrediction.progress(enemies, framesProgressed, clockActive))
         if (!safeToAttack) {
             d(DEBUG) { " Unsafe to attack! (decision) "}
         }
         val canAttack = preparation.canAttack && safeToAttack
-        val enemiesProgressed = MovementPrediction.progress(preparation.boomerangableBlockers, framesProgressed)
+        val enemiesProgressed = MovementPrediction.progress(preparation.boomerangableBlockers, framesProgressed, clockActive)
         val shouldLongBoomerang by lazy { preparation.canLongAttack && param.allowRangedAttack && boomerangCt <= 0 && AttackLongActionDecider.shouldBoomerang(state,
-            MovementPrediction.progress(preparation.boomerangableAgents, framesProgressed), enemiesProgressed, link, linkDir) }
-        val attackableAgents by lazy { MovementPrediction.progress(preparation.attackable(linkDir), framesProgressed) }
+            MovementPrediction.progress(preparation.boomerangableAgents, framesProgressed, clockActive), enemiesProgressed, link, linkDir) }
+        val attackableAgents by lazy { MovementPrediction.progress(preparation.attackable(linkDir), framesProgressed, clockActive) }
         val shouldLongAttack by lazy { canAttack && param.allowRangedAttack && AttackLongActionDecider.shouldShootSword(state, attackableAgents, link, linkDir) }
         val inRangeOf by lazy {
             AttackActionDecider.inRangeOf(linkDir, link, enemies = attackableAgents, param.useB, faceEnemy = faceEnemy)
