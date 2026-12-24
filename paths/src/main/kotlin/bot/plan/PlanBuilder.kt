@@ -1048,36 +1048,36 @@ class PlanBuilder(
 
     val bombUpNoBlock: PlanBuilder
         get() {
-            doBomb(lastMapLoc.up, InLocations.topMiddleBombSpot, allowBlocking = false)
+            doBomb(lastMapLoc.up, Direction.Up, InLocations.topMiddleBombSpot, allowBlocking = false)
             return this
         }
     val bombUp: PlanBuilder
         get() {
-            doBomb(lastMapLoc.up, InLocations.topMiddleBombSpot)
+            doBomb(lastMapLoc.up, Direction.Up, InLocations.topMiddleBombSpot)
             return this
         }
     val bombLeft: PlanBuilder
         get() {
-            doBomb(lastMapLoc.left, InLocations.bombLeft)
+            doBomb(lastMapLoc.left, Direction.Left, InLocations.bombLeft)
             return this
         }
     val bombRightExactly: PlanBuilder
         get() {
-            doBomb(lastMapLoc.right, InLocations.bombRightExactly)
+            doBomb(lastMapLoc.right, Direction.Right, InLocations.bombRightExactly)
             return this
         }
 
     val bombRight: PlanBuilder
         get() {
-            doBomb(lastMapLoc.right, InLocations.bombRight)
+            doBomb(lastMapLoc.right, Direction.Right, InLocations.bombRight)
             return this
         }
 
-    private fun doBomb(nextLoc: MapLoc, bombLoc: FramePoint, allowBlocking: Boolean = true): PlanBuilder {
+    private fun doBomb(nextLoc: MapLoc, wall: Direction, bombLoc: FramePoint, allowBlocking: Boolean = true): PlanBuilder {
         switchToBomb()
         // wait a little longer
         goIn(GamePad.None, 10)
-        add(nextLoc, BombThenMove(bombLoc = bombLoc, moveTo = moveTo(nextLoc, allowBlocking = allowBlocking), room = mapCell(lastMapLoc)))
+        add(nextLoc, BombThenMove(bombLoc = bombLoc, moveTo = moveTo(nextLoc, allowBlocking = allowBlocking), room = mapCell(lastMapLoc), wall = wall))
 
         return this
     }

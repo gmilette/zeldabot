@@ -10,6 +10,7 @@ import bot.state.down
 import bot.state.left
 import bot.state.right
 import bot.state.up
+import bot.state.map.Direction
 import bot.state.map.MapCell
 import bot.state.map.MapConstants
 import bot.state.map.grid
@@ -84,14 +85,15 @@ class BombRetryTimer(private val limit: Int = 500) {
 
 class BombThenMove(bombLoc: FramePoint = InLocations.topMiddleBombSpot,
                    private val moveTo: MoveTo,
-                   private val room: MapCell? = null): WrappedAction(moveTo) {
+                   private val room: MapCell? = null,
+                   wall: Direction? = null): WrappedAction(moveTo) {
     private var wayBack: MoveTo? = null
 
     private val retry = BombRetryTimer()
     // keep doing this until moveTo Succeeds
     val sequence = OrderedActionSequence(
         mutableListOf(
-            Bomb(bombLoc),
+            Bomb(bombLoc, dungeonWall = wall),
             moveTo,
         ), restartWhenDone = true
     )

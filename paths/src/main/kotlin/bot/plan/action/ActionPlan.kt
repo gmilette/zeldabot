@@ -13,6 +13,8 @@ import nintaco.api.ApiSource
 import util.d
 import util.i
 import util.ZRandom
+import bot.state.map.pointModifier
+import kotlin.math.abs
 
 interface Action {
     /**
@@ -732,7 +734,11 @@ class GoToward(private val target: FramePoint, private val moves: Int = 10) : Ac
         get() = "Go Toward $target $movements of $moves"
 }
 
-open class Bomb(private val target: FramePoint, private val faceFirst: Direction? = null) : Action {
+open class Bomb(
+    private val target: FramePoint,
+    private val faceFirst: Direction? = null,
+    private val dungeonWall: Direction? = null
+) : Action {
     private val routeTo = RouteTo()
     private val stretchedTarget: List<FramePoint> = target.toLineOf(3)
     private var triedToDeployBomb = false
@@ -752,7 +758,8 @@ open class Bomb(private val target: FramePoint, private val faceFirst: Direction
     override fun nextStep(state: MapLocationState): GamePad {
         // nav to anywhere near the target
         return when {
-            (state.frameState.link.point.minDistToAny(stretchedTarget) < 10) -> {
+            (dungeonWall != null && bombOpensWall(dungeonWall, state.frameState.link.point, state.frameState.link.dir)) ||
+                (state.frameState.link.point.minDistToAny(stretchedTarget) < 10) -> {
                 turnBeforeBomb(faceFirst, state.frameState.link.dir)?.let { return it }
                 initialBombs = state.frameState.inventory.numBombs
                 triedToDeployBomb = true
@@ -775,6 +782,22 @@ open class Bomb(private val target: FramePoint, private val faceFirst: Direction
 // the bomb lands one grid in front of link, so facing along the wall can put it out of reach of the secret
 internal fun turnBeforeBomb(faceFirst: Direction?, facing: Direction): GamePad? =
     faceFirst?.takeIf { it != facing }?.toGamePad()
+
+// the game asks for less than 24 pixels between the bomb and the doorway
+private const val BOMB_REACH = 22
+
+/** the fuse is longer than the walk to the wall, so link drops the bomb as soon as it lands close enough */
+internal fun bombOpensWall(wall: Direction, link: FramePoint, facing: Direction): Boolean {
+    val doorway = when (wall) {
+        Direction.Up -> FramePoint(120, 32)
+        Direction.Down -> FramePoint(120, 128)
+        Direction.Left -> FramePoint(32, 80)
+        Direction.Right -> FramePoint(208, 80)
+        Direction.None -> return false
+    }
+    val bomb = facing.pointModifier(MapConstants.oneGrid)(link)
+    return abs(bomb.x - doorway.x) <= BOMB_REACH && abs(bomb.y - doorway.y) <= BOMB_REACH
+}
 
 class Bomb2(private val target: FramePoint) : Bomb(target) {
     private var sawBombClose = false
