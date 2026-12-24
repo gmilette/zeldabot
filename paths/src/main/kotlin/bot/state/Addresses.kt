@@ -453,6 +453,9 @@ object Addresses {
          0x0043, 0x0044, 0x0045, 0x0046, 0x0047, 0x0048,
          0x0049 // extra
       )
+      // slot 0 is link
+      val objState = 0x00AC
+
       // counts down so that stun timers only decrease once per 10 frames
       val stunCycle = 0x0026
 

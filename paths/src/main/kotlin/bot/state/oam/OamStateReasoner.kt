@@ -94,7 +94,7 @@ class OamStateReasoner(
         val memoryIndex = memory.index
 
         val blockable = calcBlockable(tile, type)
-        val state = toState(damaged, isOverworld, isGannon, type)
+        val state = if (hasBounced(memory)) EnemyState.Dead else toState(damaged, isOverworld, isGannon, type)
 
         // boulder has a different movement direction, down 4 block type
         if (state == EnemyState.Projectile) {
@@ -124,6 +124,10 @@ class OamStateReasoner(
             isHalfWidth = memory.isHalfWidth
         )
     }
+
+    private fun hasBounced(memory: DirectionByMemoryLookup.PointAndDamage): Boolean =
+        memory.type in EnemyObjectTypes.bouncingShots &&
+            EnemyObjectTypes.isBouncedShot(memory.type, api.readCPU(Addresses.More.objState + 1 + memory.index))
 
     private fun calcBlockable(tile: Int, type: Int): Blockable =
         when {
