@@ -38,4 +38,8 @@ class DetourStep(private val step: Action, private val skip: () -> Boolean) : Wr
         get() = step.escapeActionEnabled
 
     override fun complete(state: MapLocationState): Boolean = skip() || super.complete(state)
+
+    // the plan asks a step for one move before it checks whether it is complete, and that could open the item menu
+    override fun nextStep(state: MapLocationState): GamePad =
+        if (skip()) GamePad.None else super.nextStep(state)
 }

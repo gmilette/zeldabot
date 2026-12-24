@@ -2,10 +2,12 @@ package bot.plan
 
 import bot.plan.action.Action
 import bot.plan.action.DetourStep
+import bot.state.GamePad
 import bot.state.MapLocationState
 import bot.state.map.Hyrule
 import io.kotest.matchers.shouldBe
 import org.junit.Test
+import org.mockito.kotlin.mock
 import kotlin.math.abs
 
 class PotionDetourTest {
@@ -52,5 +54,17 @@ class PotionDetourTest {
         }
         DetourStep(quiet) { false }.monitorEnabled shouldBe false
         DetourStep(quiet) { false }.escapeActionEnabled shouldBe false
+    }
+
+    @Test
+    fun `a skipped step presses nothing`() {
+        val opensMenu = object : Action {
+            override fun complete(state: MapLocationState) = false
+            override fun nextStep(state: MapLocationState) = GamePad.Start
+        }
+        val state = mock<MapLocationState>()
+        DetourStep(opensMenu) { true }.nextStep(state) shouldBe GamePad.None
+        DetourStep(opensMenu) { true }.complete(state) shouldBe true
+        DetourStep(opensMenu) { false }.nextStep(state) shouldBe GamePad.Start
     }
 }
