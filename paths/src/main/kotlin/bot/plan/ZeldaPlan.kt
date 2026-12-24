@@ -255,8 +255,8 @@ object ZeldaPlan {
 
     private fun PlanBuilder.refillPotion(shop: DestType, turnOff: MapLoc) {
         add {
-            enoughForPotion
             detourFrom(turnOff, worthIt = { !it.frameState.inventory.hasFullPotion }) {
+                enoughForPotion
                 obj(shop, Objective.ItemLoc.Right)
             }
         }
@@ -279,13 +279,6 @@ object ZeldaPlan {
         add {
             enoughForPotion
             obj(Dest.Shop.potionShopForest, Objective.ItemLoc.Right)
-        }
-    }
-
-    private fun PlanBuilder.potionLevel6() {
-        add {
-            enoughForPotion
-            obj(Dest.Shop.potionShopLevel6, Objective.ItemLoc.Right)
         }
     }
 
@@ -429,7 +422,7 @@ object ZeldaPlan {
 //
         6 using level6
         // maybe switch to boomerang here
-        potionLevel6()
+        refillPotion(Dest.Shop.potionShopLevel6, turnOff = 51)
 
         phase("go to level 5")
         5 using level5

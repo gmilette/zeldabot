@@ -36,11 +36,11 @@ class PotionDetourTest {
     private fun afterDetour(index: Int) = detours[index].let { (at, detour) -> steps.drop(at + 1 + detour.size) }
 
     @Test
-    fun `the potion is refilled at five places, each time from the last turn off`() {
-        detours.map { (at, _) -> turnOff(at) } shouldBe listOf(100, 101, 93, 84, 82, 56)
+    fun `the potion is refilled at six places, each time from the last turn off`() {
+        detours.map { (at, _) -> turnOff(at) } shouldBe listOf(100, 101, 51, 93, 84, 82, 56)
         detours.map { (_, detour) -> detour.rooms().distinct() } shouldBe
             listOf(
-                emptyList(), listOf(100, 101), listOf(92, 91, 75, 93), listOf(100, 84),
+                emptyList(), listOf(100, 101), emptyList(), listOf(92, 91, 75, 93), listOf(100, 84),
                 listOf(83, 84, 100, 101, 102, 103, 104, 88, 72, 56), emptyList()
             )
     }
@@ -51,7 +51,7 @@ class PotionDetourTest {
             val walked = listOf(turnOff(at)) + detour.rooms()
             walked.zipWithNext().filterNot { (a, b) -> nextTo(a, b) } shouldBe emptyList()
         }
-        for (index in 0..3) {
+        for (index in 0..4) {
             val turnOff = turnOff(detours[index].first)
             (listOf(turnOff) + detours[index].second.rooms()).last() shouldBe turnOff
             nextTo(turnOff, afterDetour(index).rooms().first()) shouldBe true
@@ -60,9 +60,9 @@ class PotionDetourTest {
 
     @Test
     fun `level 9 is reached by whirlwind or on foot`() {
-        steps[detours[4].first - 1].name.contains("KILL ALL") shouldBe true
-        detours[5].second.last().name shouldBe "RideWhirlwind to 55"
-        afterDetour(5).rooms().distinct().take(7) shouldBe listOf(56, 40, 39, 23, 7, 6, 5)
+        steps[detours[5].first - 1].name.contains("KILL ALL") shouldBe true
+        detours[6].second.last().name shouldBe "RideWhirlwind to 55"
+        afterDetour(6).rooms().distinct().take(7) shouldBe listOf(56, 40, 39, 23, 7, 6, 5)
     }
 
     @Test
