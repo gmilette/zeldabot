@@ -386,6 +386,10 @@ object ZeldaPlan {
         }
     }
 
+    /** one bomb opens level 9, and four are needed inside */
+    private fun readyForLevel9(state: MapLocationState): Boolean =
+        state.frameState.inventory.hasFullPotion && state.frameState.inventory.numBombs >= 5
+
     private fun PlanBuilder.level5sequence(endLevel2BoomerangPickup: Boolean = true) {
         phase("gear for level 6")
         // i think this is not needed,  maybe it's after level5?
@@ -465,9 +469,18 @@ object ZeldaPlan {
         if (DO_HARVEST) {
             routeNearLevel3ToGetBombs()
         }
-        refillPotion(Dest.Shop.potionShopWest, turnOff = 100)
-        right
-        right
+        // link gets most of the bombs for level 9 here
+        routeTo(82)
+        killForBombsHere()
+        onlyIf({ !readyForLevel9(it) }) {
+            refillPotion(Dest.Shop.potionShopWest, turnOff = 100)
+            right
+            right
+            routeTo(56)
+        }
+        onlyIf({ it.frameState.mapLoc == 82 }) {
+            whistleTo(level = 1, thenFrom = 83)
+        }
 
         phase("go to level 9")
         9 using level9

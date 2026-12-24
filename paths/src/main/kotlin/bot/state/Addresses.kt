@@ -432,6 +432,7 @@ object Addresses {
    const val fluteTimer = 0x003C
    const val usedFlute  = 0x051B
    const val whirlwindTeleporting = 0x0522 // 1 = carrying link away, 2 = dropping him off
+   const val whirlwindLevelIndex = 0x0523 // the level of the next ride, 0 = level 1, not limited to 0-7
 
    const val worldFlagsAddrLo = 0x6BAF
    const val worldFlagsAddrHi = 0x6BB0

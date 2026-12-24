@@ -61,31 +61,35 @@ class PlanBuilder(
         var previousCell: MapCell? = null
         for (mapCell in optimizer.correct(path.vertexList)) {
             if (mapCell.mapLoc != lastMapLoc) {
-                previousCell?.let { currentCell ->
-                    if (currentCell.mapData.attributes.contains(MapCellAttribute.HasBombEnemies)) {
-                        if (currentCell.mapData.attributes.contains(MapCellAttribute.SlowForEnemiesToAppear)) {
-                            add(currentCell.mapLoc, completeIfHaveEnoughBombs(completeIfHaveEnemies(Wait(200))))
-                        } else {
-                            // give level a chance to start
-                            add(currentCell.mapLoc, completeIfHaveEnoughBombs(completeIfHaveEnemies(Wait(20))))
-                        }
-                        val killAction = completeIfHaveEnoughBombs(
-                            lootAndKill(
-                                KillAll(
-                                    numberLeftToBeDead = 0,
-                                    lookForBombs = true
-                                )
-                            )
-                        )
-                        add(currentCell.mapLoc, killAction)
-                    }
-                }
+                previousCell?.let { killForBombs(it) }
                 previousCell = mapCell
                 val move = MoveTo(lastMapLoc, mapCell, level)
                 add(mapCell.mapLoc, lootAndMove(move))
             }
         }
         return this
+    }
+
+    /** a room link walks through gets this from [routeTo], the last room of a route does not */
+    fun killForBombsHere() {
+        killForBombs(mapCell(lastMapLoc))
+    }
+
+    private fun killForBombs(cell: MapCell) {
+        val attributes = cell.mapData.attributes
+        if (!attributes.contains(MapCellAttribute.HasBombEnemies)) return
+        // give level a chance to start
+        val wait = if (attributes.contains(MapCellAttribute.SlowForEnemiesToAppear)) 200 else 20
+        add(cell.mapLoc, completeIfHaveEnoughBombs(completeIfHaveEnemies(Wait(wait))))
+        val killAction = completeIfHaveEnoughBombs(
+            lootAndKill(
+                KillAll(
+                    numberLeftToBeDead = 0,
+                    lookForBombs = true
+                )
+            )
+        )
+        add(cell.mapLoc, killAction)
     }
 
     fun objective(item: ZeldaItem) {
@@ -168,12 +172,19 @@ class PlanBuilder(
     /** goes back to where it turned off, so the steps after it work with or without the detour */
     fun detourFrom(turnOff: MapLoc, worthIt: (MapLocationState) -> Boolean, steps: PlanBuilder.() -> Unit) {
         routeTo(turnOff)
+        onlyIf(worthIt) {
+            steps()
+            routeTo(turnOff)
+        }
+    }
+
+    /** the steps after it must work from where [steps] end and from where they start */
+    fun onlyIf(worthIt: (MapLocationState) -> Boolean, steps: PlanBuilder.() -> Unit) {
         val detour = Detour(worthIt)
-        add(turnOff, detour.decide)
+        add(lastMapLoc, detour.decide)
         makeSegment()
         val before = segments.toList()
         steps()
-        routeTo(turnOff)
         makeSegment()
         segments = (before + segments.drop(before.size).map { it.copy(plan = it.plan.map(detour::step)) }).toMutableList()
     }
@@ -846,11 +857,11 @@ class PlanBuilder(
         switchToItem(Inventory.Selected.letter)
     }
 
-    /** [level] must be the next higher level link has the triforce of, counting from the last ride */
+    /** link must have the triforce of [level] */
     fun whistleTo(level: Int, thenFrom: MapLoc): PlanBuilder {
         val entrance = mapData.findObjective(Dest.level(level)).mapLoc
         switchToWhistle()
-        add(entrance, RideWhirlwind(entrance, thenFrom))
+        add(entrance, RideWhirlwind(level, entrance, thenFrom))
         return this
     }
 
