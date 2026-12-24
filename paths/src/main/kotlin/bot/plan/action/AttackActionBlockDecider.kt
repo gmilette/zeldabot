@@ -94,6 +94,7 @@ object AttackActionBlockDecider {
 
     private fun safeToAttack(link: FramePoint, agent: Agent): Boolean {
         if (agent.dir == Direction.None) return true
+        if (MovementPrediction.harmlessFor(agent, MovementPrediction.FRAMES_FULL_SWING)) return true
 
         // Idea:
         // if link is about to attack this enemy then it's fine if it is close!

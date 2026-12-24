@@ -105,7 +105,7 @@ class GridCustomizer(
         // we may want to leave out in front of grids
         val ADD_ENEMY_IN_FRONT = true
         val inFrontOf = RouteToGetInFrontOf.getInFrontOfGrids(
-            if (ADD_ENEMY_IN_FRONT) enemies.agents() else emptyList(),
+            if (ADD_ENEMY_IN_FRONT) enemies.agents().filterNot { MovementPrediction.harmlessFor(it, 1) } else emptyList(),
             projectiles.agents()
         )
         val enemyRect = (enemies + projectiles + inFrontOf) //.map { it.toRect() }

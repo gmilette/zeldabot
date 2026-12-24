@@ -2,6 +2,7 @@ package bot.state
 
 import bot.plan.zstar.PassableMap
 import bot.state.MovementPrediction.SwingMotionTable.PrecomputedSwingMotions
+import bot.state.map.MapConstants
 import bot.state.map.pointModifier
 import bot.state.oam.EnemyObjectTypes
 import util.d
@@ -10,6 +11,7 @@ import kotlin.math.roundToInt
 object MovementPrediction {
     const val FRAMES_BEFORE_HIT_WINDOW = 5
     const val FRAMES_FULL_SWING = 14
+    private const val MAX_FRAMES_AHEAD_STUNNED = MapConstants.threeGrid
 
     var DEBUG = false
 
@@ -47,15 +49,21 @@ object MovementPrediction {
 
     fun progress(agent: Agent, progress: Int): Agent {
         if (progress == 0) return agent
-        val direction = agent.point.direction ?: return agent
-        val movement = movement(agent, progress)
+        // link stuns it again before it gets far, so where it would be long after is no guide to where to hit it
+        val frames = if (agent.isStunned) minOf(progress, MAX_FRAMES_AHEAD_STUNNED) else progress
+        val later = agent.copy(stunnedLeft = (agent.stunnedLeft - stunTicks(frames)).coerceAtLeast(0))
+        val direction = agent.point.direction ?: return later
+        val movement = movement(agent, (frames - agent.leastStunFrames()).coerceAtLeast(0))
         val movedPoint = if (agent.state == EnemyState.Projectile) {
             agent.moving.pointModifier(movement)(agent.point)
         } else {
             direction.pointModifier(movement)(agent.point)
         }
-        return agent.copy(point = movedPoint)
+        return later.copy(point = movedPoint)
     }
+
+    // the stun counts down once every 10 frames, rounded up so that it never seems longer than it is
+    private fun stunTicks(frames: Int): Int = (frames + 9) / 10
 
     /** the game tests no contact between link and a stunned enemy, so it is harmless */
     fun harmlessFor(agent: Agent, frames: Int): Boolean = agent.leastStunFrames() >= frames
