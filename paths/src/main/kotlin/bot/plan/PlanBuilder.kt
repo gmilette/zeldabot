@@ -1045,7 +1045,7 @@ class PlanBuilder(
         switchToBomb()
         // wait a little longer
         goIn(GamePad.None, 10)
-        add(nextLoc, BombThenMove(bombLoc = bombLoc, moveTo = moveTo(nextLoc, allowBlocking = allowBlocking)))
+        add(nextLoc, BombThenMove(bombLoc = bombLoc, moveTo = moveTo(nextLoc, allowBlocking = allowBlocking), room = mapCell(lastMapLoc)))
 
         return this
     }
