@@ -776,7 +776,6 @@ class PlanBuilder(
 
     private fun digdoggerWhistle() {
         switchToWhistle()
-        goIn(GamePad.None, 100)
         plan.add(UseItem())
     }
 

@@ -215,6 +215,31 @@ class WaitForOldWoman : Action {
         get() = "WaitForOldWoman"
 }
 
+open class WaitAtMost(
+    private val frames: Int,
+    private val what: String,
+    private val done: (MapLocationState) -> Boolean
+) : Action {
+    private var waited = 0
+
+    override fun reset() {
+        waited = 0
+    }
+
+    override fun complete(state: MapLocationState): Boolean =
+        done(state) || waited >= frames
+
+    override fun nextStep(state: MapLocationState): GamePad {
+        waited++
+        return GamePad.None
+    }
+
+    override val name: String
+        get() = "Wait until $what $waited of $frames"
+}
+
+class WaitUntilShopIsOpen : WaitAtMost(350, "shop is open", { it.frameState.isShopOpen })
+
 private val FrameState.hasOldWoman
     get() = enemies.any { it.tile == oldWoman }
 
@@ -313,14 +338,9 @@ class ShowLetterConditionally : Action {
         WaitForOldWoman(),
 //        SwitchToItem(Inventory.Selected.potionletter),
         SwitchToItemConditionally(Inventory.Selected.letter),
-        // the ait until the menu item is closed doesn't work here
-        // so do regular wait
-        GoIn(100, GamePad.None),
         UseItem(),
-        // wait for the lady to display the potions
-        // need these both for some reason
-        GoIn(250, GamePad.None),
-        GoIn(100, GamePad.None),
+        // the lady talks first, then she sells the potions
+        WaitUntilShopIsOpen(),
     )
 
     private var frameCt = 0

@@ -65,6 +65,14 @@ data class FrameState(
     val isDead: Boolean
         get() = gameMode == 8
 
+    /** the shopkeeper has said his text, now link can buy */
+    val isShopOpen: Boolean by lazy {
+        personState == Addresses.SHOPKEEPER_SELLS
+    }
+    private val personState: Int by lazy {
+        api.readCPU(Addresses.More.objState + 1)
+    }
+
     /** link has taken what the cave in this overworld room held */
     val isCaveEmpty: Boolean by lazy {
         api.readCPU(Addresses.overworldFlags + mapLoc) and Addresses.ROOM_ITEM_TAKEN != 0
