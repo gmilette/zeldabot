@@ -29,6 +29,7 @@ data class FrameState(
     val projectileStatus = LinkProjectileStatus(api)
     val enemiesLeftCalculator: EnemiesLeftCalculator by lazy { EnemiesLeftCalculator(api) }
     val stunCycle: StunCycleDetector by lazy { StunCycleDetector(api, this) }
+    val linkProjectiles by lazy { DirectionByMemoryLinkProjectileLookup(api) }
 
     private val linkState: Int by lazy { api.readCPU(Addresses.linkDoingAnAttack) }
     private val swordState: Int by lazy { api.readCPU(Addresses.More.swordState) }

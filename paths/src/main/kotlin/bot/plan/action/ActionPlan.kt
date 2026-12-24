@@ -743,19 +743,32 @@ open class Bomb(
     private val stretchedTarget: List<FramePoint> = target.toLineOf(3)
     private var triedToDeployBomb = false
     private var initialBombs = -1
+    private var repeating = false
 
     override fun reset() {
         triedToDeployBomb = false
         initialBombs = -1
+        repeating = false
     }
 
     override fun complete(state: MapLocationState): Boolean =
-        state.usedABomb || state.frameState.inventory.numBombs == 0 // no bombs, just complete this
+        (state.usedABomb && !missedWall(state)) || state.frameState.inventory.numBombs == 0 // no bombs, just complete this
+
+    // only one quick repeat, so that he never throws all his bombs at a wall that does not open
+    private fun missedWall(state: MapLocationState): Boolean =
+        !repeating && dungeonWall != null && bombMissedWall(dungeonWall, state.frameState.linkProjectiles.bombs)
 
     val MapLocationState.usedABomb: Boolean
         get() = initialBombs > 0 && frameState.inventory.numBombs != initialBombs
 
     override fun nextStep(state: MapLocationState): GamePad {
+        if (state.usedABomb && missedWall(state)) {
+            reset()
+            repeating = true
+        }
+        if (repeating && dungeonWall != null && !readyToRepeat(dungeonWall, state)) {
+            return if (state.frameState.link.point.minDistToAny(stretchedTarget) < 10) dungeonWall.toGamePad() else routeTo.routeTo(state, stretchedTarget)
+        }
         // nav to anywhere near the target
         return when {
             (dungeonWall != null && bombOpensWall(dungeonWall, state.frameState.link.point, state.frameState.link.dir)) ||
@@ -775,6 +788,9 @@ open class Bomb(
         }
     }
 
+    private fun readyToRepeat(wall: Direction, state: MapLocationState): Boolean =
+        bombOpensWall(wall, state.frameState.link.point, state.frameState.link.dir) && !fuseBurning(state.frameState.linkProjectiles.bombs)
+
     override val name: String
         get() = "Bomb $target $triedToDeployBomb"
 }
@@ -788,15 +804,7 @@ private const val BOMB_REACH = 22
 
 /** the fuse is longer than the walk to the wall, so link drops the bomb as soon as it lands close enough */
 internal fun bombOpensWall(wall: Direction, link: FramePoint, facing: Direction): Boolean {
-    val doorway = when (wall) {
-        Direction.Up -> FramePoint(120, 32)
-        Direction.Down -> FramePoint(120, 128)
-        Direction.Left -> FramePoint(32, 80)
-        Direction.Right -> FramePoint(208, 80)
-        Direction.None -> return false
-    }
-    val bomb = facing.pointModifier(MapConstants.oneGrid)(link)
-    return abs(bomb.x - doorway.x) <= BOMB_REACH && abs(bomb.y - doorway.y) <= BOMB_REACH
+    return fromDoorway(wall, facing.pointModifier(MapConstants.oneGrid)(link)) <= BOMB_REACH
 }
 
 class Bomb2(private val target: FramePoint) : Bomb(target) {
