@@ -37,7 +37,6 @@ object Level6Plan {
             seg("kill and push to continue")
             goIn(GamePad.MoveUp, 6.grid, monitor = false) // custom action avoid traps, just walk straight
             upm
-            switchToBoomerang
             killLongWait
             pushActionThenGoUp(InLocations.Push.moveLeftOfTwo)
             bombRightExactly
