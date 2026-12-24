@@ -65,6 +65,11 @@ data class FrameState(
     val isDead: Boolean
         get() = gameMode == 8
 
+    /** link has taken what the cave in this overworld room held */
+    val isCaveEmpty: Boolean by lazy {
+        api.readCPU(Addresses.overworldFlags + mapLoc) and Addresses.ROOM_ITEM_TAKEN != 0
+    }
+
     val isLevelItemRoom = gameMode == 9 || gameMode == 10 //10 is the transition
 
     val isInCave = gameMode == 11 || gameMode == 16

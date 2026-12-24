@@ -16,7 +16,7 @@ class PotionDetourTest {
         ZeldaPlan.makeMasterPlan(hyrule, hyrule.mapCellsObject, hyrule.levelMap).segments.flatMap { it.plan }
     }
 
-    private val rupeeStops = setOf(0, 1, 2)
+    private val rupeeStops = setOf(0, 1, 2, 5)
 
     private val detours by lazy {
         steps.indices.filter { steps[it].name == "decide on detour" && steps[it] !is DetourStep }

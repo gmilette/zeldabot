@@ -6,6 +6,7 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 
@@ -26,5 +27,13 @@ class FrameStateReadsTest {
             frame.standsStillToSwing
         }
         verify(api, times(1)).readCPU(Addresses.More.swordState)
+    }
+
+    @Test
+    fun `the cave flag is read only when asked for, and once`() {
+        val frame = frame()
+        verify(api, never()).readCPU(Addresses.overworldFlags + 103)
+        repeat(3) { frame.isCaveEmpty }
+        verify(api, times(1)).readCPU(Addresses.overworldFlags + 103)
     }
 }

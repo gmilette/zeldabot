@@ -31,4 +31,13 @@ class RupeeStopTest {
         stops.map { at -> steps.drop(at + 1).dropWhile { it is DetourStep }.first { it.actionLoc >= 0 }.actionLoc } shouldBe
             listOf(107, 85, 100)
     }
+
+    @Test
+    fun `on the way to the arrow shop he opens the cave he passes`() {
+        val at = steps.indices.filter { steps[it].name == "decide on detour" }.first { steps[it - 1].name.contains("Move from 102 to 103") }
+        val stop = steps.drop(at + 1).takeWhile { it is DetourStep }
+        stop.map { it.actionLoc }.filter { it >= 0 } shouldBe emptyList()
+        steps.drop(at + 1 + stop.size).map { it.actionLoc }.filter { it >= 0 }.distinct().take(10) shouldBe
+            listOf(119, 120, 121, 122, 123, 124, 125, 126, 127, 111)
+    }
 }

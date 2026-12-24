@@ -349,6 +349,11 @@ object ZeldaPlan {
         add {
             phase("harvest before arrow")
             harvest(5)
+            // link had enough for the ring without it
+            routeTo(103)
+            onlyIf({ !it.frameState.isCaveEmpty }) {
+                obj(Dest.Secrets.bomb30Start)
+            }
             enoughForArrow
             obj(Dest.Shop.arrowShop)
             phase(Phases.ladderHeart)
