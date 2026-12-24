@@ -59,7 +59,7 @@ class RouteExecution(val params: Param = Param()) {
         attackableSpec: List<Agent> = emptyList(),
     ): RouteToDetermineAction {
         val prep = RoutePreparation(params)
-        prep.prepare(state, param, attackableSpec)
+        prep.prepare(state, param, attackableSpec, isAttacking = state.frameState.standsStillToSwing)
         return RouteToDetermineAction(prep)
     }
 

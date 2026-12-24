@@ -109,6 +109,11 @@ data class FrameState(
         get() = enemies.sortedBy { it.point.distTo(link.point) }
 
     fun linkDoingAnAttack(): Boolean = linkDoingAnAttack
+
+    val canWalkAfterSwing: Boolean by lazy { LinkSwingingDetection.canWalkAgain(api) }
+
+    val standsStillToSwing: Boolean
+        get() = linkDoingAnAttack && !canWalkAfterSwing
 }
 
 private fun API.readCpuB(address: Int): Boolean =

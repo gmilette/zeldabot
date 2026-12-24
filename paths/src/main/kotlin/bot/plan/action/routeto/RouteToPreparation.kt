@@ -50,12 +50,13 @@ class RoutePreparation(val params: Param = Param()) {
         state: MapLocationState,
         param: RouteParam = RouteParam(),
         // pass in attack targets
-        attackableSpec: List<Agent> = emptyList()
+        attackableSpec: List<Agent> = emptyList(),
+        isAttacking: Boolean = state.frameState.linkDoingAnAttack()
     ) {
         // Just changed linkDoingAnAttack to be more specific
         // NEED TO TEST THIS
-        canAttack = param.allowAttack && !state.frameState.linkDoingAnAttack() && (param.useB || state.frameState.canUseSword)
-        canLongAttack = param.allowAttack && !state.frameState.linkDoingAnAttack()
+        canAttack = param.allowAttack && !isAttacking && (param.useB || state.frameState.canUseSword)
+        canLongAttack = param.allowAttack && !isAttacking
         attackPossible = params.whatToAvoid != WhatToAvoid.None // && canAttack // Test this comment
 
         // attack with wand as if it is a sword

@@ -167,7 +167,7 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
                 PointMoveAction.ContinueAttack
             }
             // this makes it so that link will keep trying to attack, instead of turning around during it
-            isAttacking -> {
+            isAttacking && !(state.frameState.canWalkAfterSwing && inRangeOf == GamePad.None) -> {
                 d(DEBUG) { " Route Action -> Keep Attacking" }
                 PointMoveAction.ContinueAttack
             }
