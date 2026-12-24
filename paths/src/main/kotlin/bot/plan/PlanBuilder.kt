@@ -720,7 +720,7 @@ class PlanBuilder(
     }
 
     private fun bombThenGoIn(entrance: FramePoint, itemLoc: FramePoint = InLocations.Overworld.centerItem, showLetter: Boolean = false): PlanBuilder {
-        bomb(entrance.copy(y = entrance.y + 8))
+        bomb(entrance.copy(y = entrance.y + 8), faceFirst = Direction.Up)
 
         add(lastMapLoc, CompleteIfMapChanges(ReBombIfNecessary(InsideNav(entrance, makePassable = entrance))))
 
@@ -1002,14 +1002,14 @@ class PlanBuilder(
         goIn(GamePad.None, 1200)
     }
 
-    fun bomb(target: FramePoint, switch: Boolean = true): PlanBuilder {
+    fun bomb(target: FramePoint, switch: Boolean = true, faceFirst: Direction? = null): PlanBuilder {
         if (switch) {
             switchToBomb()
         }
         // wait a little longer
         goIn(GamePad.None, 10)
         // ordered sequence, bomb and movement
-        add(lastMapLoc, Bomb(target))
+        add(lastMapLoc, Bomb(target, faceFirst))
 
         return this
     }

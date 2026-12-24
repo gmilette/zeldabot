@@ -7,6 +7,7 @@ import bot.state.map.Direction
 import bot.state.map.MapCell
 import bot.state.map.MapConstants
 import bot.state.map.grid
+import bot.state.map.toGamePad
 import bot.state.oam.*
 import nintaco.api.ApiSource
 import util.d
@@ -731,7 +732,7 @@ class GoToward(private val target: FramePoint, private val moves: Int = 10) : Ac
         get() = "Go Toward $target $movements of $moves"
 }
 
-open class Bomb(private val target: FramePoint) : Action {
+open class Bomb(private val target: FramePoint, private val faceFirst: Direction? = null) : Action {
     private val routeTo = RouteTo()
     private val stretchedTarget: List<FramePoint> = target.toLineOf(3)
     private var triedToDeployBomb = false
@@ -752,8 +753,8 @@ open class Bomb(private val target: FramePoint) : Action {
         // nav to anywhere near the target
         return when {
             (state.frameState.link.point.minDistToAny(stretchedTarget) < 10) -> {
+                turnBeforeBomb(faceFirst, state.frameState.link.dir)?.let { return it }
                 initialBombs = state.frameState.inventory.numBombs
-                // TODO: also we have to make sure link is pointed towards the target?
                 triedToDeployBomb = true
                 // should be fine for now if all I have is bombs
                 GamePad.B
@@ -770,6 +771,10 @@ open class Bomb(private val target: FramePoint) : Action {
     override val name: String
         get() = "Bomb $target $triedToDeployBomb"
 }
+
+// the bomb lands one grid in front of link, so facing along the wall can put it out of reach of the secret
+internal fun turnBeforeBomb(faceFirst: Direction?, facing: Direction): GamePad? =
+    faceFirst?.takeIf { it != facing }?.toGamePad()
 
 class Bomb2(private val target: FramePoint) : Bomb(target) {
     private var sawBombClose = false
