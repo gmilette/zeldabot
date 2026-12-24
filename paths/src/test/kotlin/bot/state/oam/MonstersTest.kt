@@ -21,4 +21,20 @@ class MonstersTest {
         val a = Monsters.lookup(9)[circleMonster]?.affectedByBoomerang
         println("AAA $a")
     }
+
+    @Test
+    fun `an arrow kills the gohma by its open eye in both levels that have one`() {
+        for (level in listOf(6, 8)) {
+            for (eye in listOf(spiderHeadOpen, spiderHeadOpening)) {
+                Monsters.lookup(level)[eye]?.arrowKillable shouldBe true
+                Monsters.lookup(level)[eye]?.affectedByBoomerang shouldBe false
+            }
+        }
+    }
+
+    @Test
+    fun `the patra with the same tiles stays immune in level 9`() {
+        Monsters.lookup(9)[spiderHeadOpen]?.arrowKillable shouldBe false
+        Monsters.lookup(9)[spiderHeadOpen]?.affectedByBoomerang shouldBe false
+    }
 }
