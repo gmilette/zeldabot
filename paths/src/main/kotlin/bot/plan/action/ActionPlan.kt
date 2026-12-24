@@ -885,7 +885,7 @@ val MapLocationState.neededLoot: List<Agent>
     get() = frameState.enemies.filter { it.isLoot }.filter { LootKnowledge.needed(this, it) }
 
 fun neededReachableLoot(state: MapLocationState): List<Agent> {
-    return state.neededLoot.filter {
+    return state.neededLoot.filterNot { LootReach.belongsToEnemy(it) }.filter {
         // always get the fairy, it will move into accessible area
         // there isn't a case where the key can appear unreachable
         // sometimes in level 1 in appears over water, but link can always retrieve it

@@ -136,6 +136,9 @@ object EnemyObjectTypes {
     const val unused69 = 0x69
     const val cavePersonFirst = 0x6A
 
+    // monsters and their shots, not people, and not the rupees that lie in a room as one object
+    val enemies = (lynelBlue..deadDummy).toSet() - rupeeStash - (person1..person8).toSet()
+
     val lynels = setOf(lynelBlue, lynelRed)
     val moblins = setOf(moblinBlue, moblinRed)
     val goriyas = setOf(goriyaBlue, goriyaRed)

@@ -9,6 +9,8 @@ import bot.state.map.MapConstants
 import bot.state.map.pointModifier
 import bot.state.noDir
 import bot.state.oam.EnemyObjectTypes
+import bot.state.oam.fairy
+import bot.state.oam.fairy2
 import kotlin.math.abs
 
 /**
@@ -20,6 +22,14 @@ object LootReach {
 
     fun canTake(state: MapLocationState, loot: Agent): Boolean =
         loot.type != EnemyObjectTypes.item || state.frameState.isInCave || canTake(state.currentMapCell.walking, state.link, loot.point)
+
+    /**
+     * The sprite of an item can be part of an enemy: one that carries it, or the smoke it appears in.
+     */
+    fun belongsToEnemy(loot: Agent): Boolean =
+        loot.type in EnemyObjectTypes.enemies && loot.tile !in fairies
+
+    private val fairies = setOf(fairy, fairy2)
 
     internal fun canTake(walking: NeighborFinder, link: FramePoint, item: FramePoint): Boolean {
         val area = walkable(walking, link)
