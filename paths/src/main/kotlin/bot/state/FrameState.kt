@@ -30,7 +30,9 @@ data class FrameState(
     val enemiesLeftCalculator: EnemiesLeftCalculator by lazy { EnemiesLeftCalculator(api) }
     val stunCycle: StunCycleDetector by lazy { StunCycleDetector(api, this) }
 
-    private val linkDoingAnAttack: Boolean by lazy { LinkSwingingDetection.attacking(api) }
+    private val linkState: Int by lazy { api.readCPU(Addresses.linkDoingAnAttack) }
+    private val swordState: Int by lazy { api.readCPU(Addresses.More.swordState) }
+    private val linkDoingAnAttack: Boolean by lazy { LinkSwingingDetection.attacking(linkState, swordState) }
 
     val numRupees: Int
         get() = inventory.numRupees
@@ -110,7 +112,7 @@ data class FrameState(
 
     fun linkDoingAnAttack(): Boolean = linkDoingAnAttack
 
-    val canWalkAfterSwing: Boolean by lazy { LinkSwingingDetection.canWalkAgain(api) }
+    val canWalkAfterSwing: Boolean by lazy { LinkSwingingDetection.canWalkAgain(linkState, swordState) }
 
     val standsStillToSwing: Boolean
         get() = linkDoingAnAttack && !canWalkAfterSwing
