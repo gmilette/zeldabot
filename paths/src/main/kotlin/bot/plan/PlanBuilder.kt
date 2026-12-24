@@ -199,7 +199,7 @@ class PlanBuilder(
 
     /** like [addNext], but walks back if link slips into [neighbor] on the way */
     fun addNextStaying(nextLoc: MapLoc, neighbor: MapLoc, action: Action) {
-        add(nextLoc, ReturnFrom(neighbor, mapCell(lastMapLoc), level, action))
+        add(nextLoc, ReturnFrom(setOf(neighbor), mapCell(lastMapLoc), level, action))
     }
 
     fun addNext(nextLoc: MapLoc, action: Action) {
@@ -730,10 +730,10 @@ class PlanBuilder(
         return this
     }
 
-    fun goTo(to: FramePoint, makePassable: FramePoint? = null, ignoreProjectiles: Boolean = false, monitorEnabled: Boolean = true): PlanBuilder {
+    fun goTo(to: FramePoint, makePassable: FramePoint? = null, ignoreProjectiles: Boolean = false): PlanBuilder {
         // need to add this elsewhere probably
         add(lastMapLoc, StartAtAction(0, -1))
-        goAbout(to, 2, 1, false, makePassable = makePassable, ignoreProjectiles = ignoreProjectiles, monitorEnabled = monitorEnabled)
+        goAbout(to, 2, 1, false, makePassable = makePassable, ignoreProjectiles = ignoreProjectiles)
         return this
     }
 
@@ -776,7 +776,10 @@ class PlanBuilder(
     private fun goInGetCenterItem(to: FramePoint, itemLoc: FramePoint = InLocations.Overworld.centerItem, showLetter: Boolean = false): PlanBuilder {
         // it's possible the shop will be printing something and that
         // can take some time, either wait for it to be done
-        goTo(to, makePassable = to, monitorEnabled = false)
+        add(lastMapLoc, StartAtAction(0, -1))
+        val neighbors = with(lastMapLoc) { setOf(up, down, left, right) }
+        add(lastMapLoc, ReturnFrom(neighbors, mapCell(lastMapLoc), level,
+            InsideNavAbout(to, 2, makePassable = to, setMonitorEnabled = false)))
         // move in the door
         goInConsume(GamePad.MoveUp, 5)
         if (showLetter) {
@@ -947,9 +950,9 @@ class PlanBuilder(
     }
 
     fun goAbout(to: FramePoint, horizontal: Int, vertical: Int = 1, negVertical: Boolean = false, ignoreProjectiles: Boolean = false,
-                makePassable: FramePoint? = null, monitorEnabled: Boolean = true): PlanBuilder {
+                makePassable: FramePoint? = null): PlanBuilder {
         add(lastMapLoc, InsideNavAbout(to, horizontal, vertical, negVertical = if (negVertical) 1 else 0,
-            ignoreProjectiles = ignoreProjectiles, makePassable = makePassable, setMonitorEnabled = monitorEnabled))
+            ignoreProjectiles = ignoreProjectiles, makePassable = makePassable))
         return this
     }
 
