@@ -95,7 +95,13 @@ data class DirectionMap(
 ) {
     val all = up + down + left + right
 
-    fun dirFront(agent: Agent): Direction? = dirFront(agent.tile)
+    // a wizzrobe has the same tiles as a darknut, but they do not tell where it looks
+    fun dirFront(agent: Agent): Direction? =
+        if (agent.type in EnemyObjectTypes.wizzrobes) {
+            agent.dir.takeIf { it != Direction.None }
+        } else {
+            dirFront(agent.tile)
+        }
 
     fun inAny(tile: Int): Boolean = tile in all
 
