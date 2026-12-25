@@ -186,7 +186,10 @@ class PlanBuilder(
         val before = segments.toList()
         steps()
         makeSegment()
-        segments = (before + segments.drop(before.size).map { it.copy(plan = it.plan.map(detour::step)) }).toMutableList()
+        val optional = segments.drop(before.size).map { seg ->
+            seg.copy(plan = seg.plan.map(detour::step))
+        }
+        segments = (before + optional).toMutableList()
     }
 
     fun String.seg() {
