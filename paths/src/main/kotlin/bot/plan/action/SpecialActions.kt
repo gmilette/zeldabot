@@ -4,7 +4,14 @@ import bot.plan.InLocations
 import bot.plan.levels.Level2Plan
 import bot.state.FramePoint
 import bot.state.GamePad
+import bot.state.MapLoc
 import bot.state.MapLocationState
+import bot.state.down
+import bot.state.left
+import bot.state.right
+import bot.state.up
+import bot.state.map.Direction
+import bot.state.map.MapCell
 import bot.state.map.MapConstants
 import bot.state.map.grid
 import util.d
@@ -60,30 +67,62 @@ fun level3TriggerBombThenDo(action: Action) = Level3SequenceThenDo(
     ), action
 )
 
-class BombThenMove(bombLoc: FramePoint = InLocations.topMiddleBombSpot,
-                   moveTo: MoveTo): WrappedAction(moveTo) {
+class BombRetryTimer(private val limit: Int = 500) {
+    var frames = 0
+        private set
+    private var wasPlacingBomb = true
 
-   private var ct = 0
+    fun shouldRestart(placingBomb: Boolean): Boolean {
+        if (wasPlacingBomb && !placingBomb) frames = 0
+        wasPlacingBomb = placingBomb
+        frames++
+        if (frames <= limit) return false
+        frames = 0
+        wasPlacingBomb = true
+        return true
+    }
+}
+
+class BombThenMove(bombLoc: FramePoint = InLocations.topMiddleBombSpot,
+                   private val moveTo: MoveTo,
+                   private val room: MapCell? = null,
+                   wall: Direction? = null): WrappedAction(moveTo) {
+    private var wayBack: MoveTo? = null
+
+    private val retry = BombRetryTimer()
     // keep doing this until moveTo Succeeds
     val sequence = OrderedActionSequence(
         mutableListOf(
-            Bomb(bombLoc),
+            Bomb(bombLoc, dungeonWall = wall),
             moveTo,
         ), restartWhenDone = true
     )
 
+    // the bomb spot of this room can be right behind the door link came in by, so in the wrong room he would bomb there
+    private fun wayBack(state: MapLocationState): MoveTo? {
+        val at = state.frameState.mapLoc
+        wayBack = if (state.frameState.level == moveTo.levelLoc && slippedInto(at, room?.mapLoc, moveTo.to)) {
+            wayBack?.takeIf { it.from == at } ?: MoveTo(at, checkNotNull(room), moveTo.levelLoc)
+        } else {
+            null
+        }
+        return wayBack
+    }
+
     override fun nextStep(state: MapLocationState): GamePad {
-        ct++
-        if (ct > 500) {
+        wayBack(state)?.let { return it.nextStep(state) }
+        if (retry.shouldRestart(placingBomb = sequence.currentAction is Bomb)) {
             sequence.restart()
-            ct = 0
         }
         return sequence.nextStep(state)
     }
 
     override val name: String
-        get() = "Bomb then ${super.name} doing ${sequence.stepName} $ct"
+        get() = wayBack?.let { "Return to bomb: ${it.name}" } ?: "Bomb then ${super.name} doing ${sequence.stepName} ${retry.frames}"
 }
+
+internal fun slippedInto(at: MapLoc, room: MapLoc?, next: MapLoc): Boolean =
+    room != null && at != next && at in listOf(room.up, room.down, room.left, room.right)
 
 class Level3SequenceThenDo(private val sequence: OrderedActionSequence, action: Action) : WrappedAction(action) {
     private var frameCt = 0

@@ -29,8 +29,11 @@ data class FrameState(
     val projectileStatus = LinkProjectileStatus(api)
     val enemiesLeftCalculator: EnemiesLeftCalculator by lazy { EnemiesLeftCalculator(api) }
     val stunCycle: StunCycleDetector by lazy { StunCycleDetector(api, this) }
+    val linkProjectiles by lazy { DirectionByMemoryLinkProjectileLookup(api) }
 
-    private val linkDoingAnAttack: Boolean by lazy { LinkSwingingDetection.attacking(api) }
+    private val linkState: Int by lazy { api.readCPU(Addresses.linkDoingAnAttack) }
+    private val swordState: Int by lazy { api.readCPU(Addresses.More.swordState) }
+    private val linkDoingAnAttack: Boolean by lazy { LinkSwingingDetection.attacking(linkState, swordState) }
 
     val numRupees: Int
         get() = inventory.numRupees
@@ -40,6 +43,8 @@ data class FrameState(
         get() = inventory.numBombs
     val life: Double
         get() = inventory.heartCalc.lifeInHearts()
+    val isHurt: Boolean
+        get() = inventory.heartCalc.missingHearts() > 0.5
     val damageNumber: Int
         get() = inventory.heartCalc.damageNumber()
 
@@ -60,6 +65,23 @@ data class FrameState(
 
     val isDead: Boolean
         get() = gameMode == 8
+
+    /** the shopkeeper has said his text, now link can buy */
+    val isShopOpen: Boolean by lazy {
+        personState == Addresses.SHOPKEEPER_SELLS
+    }
+    /** his text is over, so he takes the bait */
+    val isGrumbleListening: Boolean by lazy {
+        personState == Addresses.GRUMBLE_LISTENS
+    }
+    private val personState: Int by lazy {
+        api.readCPU(Addresses.More.objState + 1)
+    }
+
+    /** link has taken what the cave in this overworld room held */
+    val isCaveEmpty: Boolean by lazy {
+        api.readCPU(Addresses.overworldFlags + mapLoc) and Addresses.ROOM_ITEM_TAKEN != 0
+    }
 
     val isLevelItemRoom = gameMode == 9 || gameMode == 10 //10 is the transition
 
@@ -109,6 +131,11 @@ data class FrameState(
         get() = enemies.sortedBy { it.point.distTo(link.point) }
 
     fun linkDoingAnAttack(): Boolean = linkDoingAnAttack
+
+    val canWalkAfterSwing: Boolean by lazy { LinkSwingingDetection.canWalkAgain(linkState, swordState) }
+
+    val standsStillToSwing: Boolean
+        get() = linkDoingAnAttack && !canWalkAfterSwing
 }
 
 private fun API.readCpuB(address: Int): Boolean =
@@ -119,12 +146,17 @@ data class Inventory(
 ) {
     val itemMenu: Int by lazy { api.readCPU(Addresses.itemSelectionScroll)}
 
-    // 8 is scrolling out, 1-6 is scrolling in
-    val isItemMenuChanging by lazy { itemMenu in 1..6 || itemMenu == 8 }
-    val isItemMenuOpenOrOpening by lazy { itemMenu > 0 }
-    val isItemMenuOpen by lazy { itemMenu == 7 }
+    private val menuPhase by lazy { ItemMenuPhase.of(itemMenu, isOverworld = api.readCPU(Addresses.level) == 0) }
+    val isItemMenuChanging: Boolean get() = menuPhase == ItemMenuPhase.Moving
+    val isItemMenuOpenOrOpening: Boolean get() = menuPhase != ItemMenuPhase.Closed
+    val isItemMenuOpen: Boolean get() = menuPhase == ItemMenuPhase.Open
     val selectedItem by lazy { api.readCPU(Addresses.selectedItem) }
     val hasWand by lazy { api.readCpuB(Addresses.hasRod) }
+    val isCandleFireLit by lazy {
+        listOf(Addresses.LinkProjectileAddr.Index.bomb, Addresses.LinkProjectileAddr.Index.bomb2).any {
+            api.readCPU(Addresses.LinkProjectileAddr.state + it) and 0xF0 == Addresses.LinkProjectileAddr.STATE_FIRE
+        }
+    }
     val numBombs = api.readCPU(Addresses.numBombs)
     val numRupees = api.readCPU(Addresses.numRupees)
     val hasRupees: Boolean

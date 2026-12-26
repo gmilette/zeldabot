@@ -1,9 +1,11 @@
 package bot.plan.levels
 
 import bot.plan.InLocations
+import KillHandsLevel7Data
 import bot.plan.Phases
 import bot.plan.PlanBuilder
 import bot.plan.action.WaitUntil
+import bot.plan.action.WaitUntilGrumbleListens
 import bot.plan.action.makeCenterPush
 import bot.plan.action.makePush
 import bot.state.FramePoint
@@ -35,7 +37,6 @@ object Level7Plan {
             leftm // dont attack dogo
             up
             useBait()
-            switchToBoomerang
             upm
             rightm
             bombRight
@@ -58,8 +59,8 @@ object Level7Plan {
             goIn(GamePad.MoveRight, 10)
             killHandsInLevel7
             goTo(FramePoint(2.grid, 8.grid))
-            addNext(
-                41, makePush(
+            addNextStaying(
+                41, KillHandsLevel7Data.leftMap, makePush(
                     InLocations.Push.right,
                     makeUp(41),
                     LevelSpecBuilder.getItemMove6,
@@ -83,7 +84,7 @@ object Level7Plan {
             seg("bait spot")
             goIn(GamePad.MoveUp, 20)
             switchToBait()
-            goIn(GamePad.None, 120) // wait for grumble to stop talking
+            +WaitUntilGrumbleListens()
             goIn(GamePad.MoveUp, 30)
             useItem()
             waitUntilBaitDone()

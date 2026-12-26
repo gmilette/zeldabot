@@ -7,11 +7,14 @@ import bot.state.map.Direction
 import bot.state.map.MapCell
 import bot.state.map.MapConstants
 import bot.state.map.grid
+import bot.state.map.toGamePad
 import bot.state.oam.*
 import nintaco.api.ApiSource
 import util.d
 import util.i
 import util.ZRandom
+import bot.state.map.pointModifier
+import kotlin.math.abs
 
 interface Action {
     /**
@@ -455,8 +458,10 @@ private fun inCorrectMap(state: MapLocationState, action: Action): Boolean =
 
 fun lootAndMove(moveTo: Action) =
     DecisionAction(Optional(GetLoot()), moveTo) { state ->
-        inCorrectMap(state, moveTo) &&
-        neededReachableLoot(state).isNotEmpty().also {
+        shouldLootBeforeMove(
+            arrived = !inCorrectMap(state, moveTo),
+            inCave = state.frameState.isInCave,
+        ) { neededReachableLoot(state) }.also {
             d { " do I need loot? $it loc=${state.frameState.mapLoc} moveLoc=${moveTo.actionLoc}" }
             for (agent in state.loot) {
                 d { " all loot $agent" }
@@ -466,6 +471,10 @@ fun lootAndMove(moveTo: Action) =
             }
         }
     }
+
+// the price signs in a shop look like loot
+internal fun shouldLootBeforeMove(arrived: Boolean, inCave: Boolean, reachableLoot: () -> List<Agent>): Boolean =
+    !arrived && !inCave && reachableLoot().isNotEmpty()
 
 fun escapeCaveAndLootAndMove(moveTo: Action) = DecisionAction(moveTo, lootAndMove(moveTo)) { state ->
     state.frameState.isInCave
@@ -725,29 +734,47 @@ class GoToward(private val target: FramePoint, private val moves: Int = 10) : Ac
         get() = "Go Toward $target $movements of $moves"
 }
 
-open class Bomb(private val target: FramePoint) : Action {
+open class Bomb(
+    private val target: FramePoint,
+    private val faceFirst: Direction? = null,
+    private val dungeonWall: Direction? = null
+) : Action {
     private val routeTo = RouteTo()
     private val stretchedTarget: List<FramePoint> = target.toLineOf(3)
     private var triedToDeployBomb = false
     private var initialBombs = -1
+    private var repeating = false
 
     override fun reset() {
         triedToDeployBomb = false
         initialBombs = -1
+        repeating = false
     }
 
     override fun complete(state: MapLocationState): Boolean =
-        state.usedABomb || state.frameState.inventory.numBombs == 0 // no bombs, just complete this
+        (state.usedABomb && !missedWall(state)) || state.frameState.inventory.numBombs == 0 // no bombs, just complete this
+
+    // only one quick repeat, so that he never throws all his bombs at a wall that does not open
+    private fun missedWall(state: MapLocationState): Boolean =
+        !repeating && dungeonWall != null && bombMissedWall(dungeonWall, state.frameState.linkProjectiles.bombs)
 
     val MapLocationState.usedABomb: Boolean
         get() = initialBombs > 0 && frameState.inventory.numBombs != initialBombs
 
     override fun nextStep(state: MapLocationState): GamePad {
+        if (state.usedABomb && missedWall(state)) {
+            reset()
+            repeating = true
+        }
+        if (repeating && dungeonWall != null && !readyToRepeat(dungeonWall, state)) {
+            return if (state.frameState.link.point.minDistToAny(stretchedTarget) < 10) dungeonWall.toGamePad() else routeTo.routeTo(state, stretchedTarget)
+        }
         // nav to anywhere near the target
         return when {
-            (state.frameState.link.point.minDistToAny(stretchedTarget) < 10) -> {
+            (dungeonWall != null && bombOpensWall(dungeonWall, state.frameState.link.point, state.frameState.link.dir)) ||
+                (state.frameState.link.point.minDistToAny(stretchedTarget) < 10) -> {
+                turnBeforeBomb(faceFirst, state.frameState.link.dir)?.let { return it }
                 initialBombs = state.frameState.inventory.numBombs
-                // TODO: also we have to make sure link is pointed towards the target?
                 triedToDeployBomb = true
                 // should be fine for now if all I have is bombs
                 GamePad.B
@@ -761,8 +788,23 @@ open class Bomb(private val target: FramePoint) : Action {
         }
     }
 
+    private fun readyToRepeat(wall: Direction, state: MapLocationState): Boolean =
+        bombOpensWall(wall, state.frameState.link.point, state.frameState.link.dir) && !fuseBurning(state.frameState.linkProjectiles.bombs)
+
     override val name: String
         get() = "Bomb $target $triedToDeployBomb"
+}
+
+// the bomb lands one grid in front of link, so facing along the wall can put it out of reach of the secret
+internal fun turnBeforeBomb(faceFirst: Direction?, facing: Direction): GamePad? =
+    faceFirst?.takeIf { it != facing }?.toGamePad()
+
+// the game asks for less than 24 pixels between the bomb and the doorway
+private const val BOMB_REACH = 22
+
+/** the fuse is longer than the walk to the wall, so link drops the bomb as soon as it lands close enough */
+internal fun bombOpensWall(wall: Direction, link: FramePoint, facing: Direction): Boolean {
+    return fromDoorway(wall, facing.pointModifier(MapConstants.oneGrid)(link)) <= BOMB_REACH
 }
 
 class Bomb2(private val target: FramePoint) : Bomb(target) {
@@ -874,11 +916,12 @@ val MapLocationState.neededLoot: List<Agent>
     get() = frameState.enemies.filter { it.isLoot }.filter { LootKnowledge.needed(this, it) }
 
 fun neededReachableLoot(state: MapLocationState): List<Agent> {
-    return state.neededLoot.filter {
+    return state.neededLoot.filterNot { LootReach.belongsToEnemy(it) }.filter {
         // always get the fairy, it will move into accessible area
         // there isn't a case where the key can appear unreachable
         // sometimes in level 1 in appears over water, but link can always retrieve it
-        it.tile == key || it.tile == fairy || halfInsidePassable(state, it.point, it.tile in LootKnowledge.halfSize)
+        it.tile == key || it.tile == fairy ||
+                (halfInsidePassable(state, it.point, it.tile in LootKnowledge.halfSize) && LootReach.canTake(state, it))
     }
 }
 
@@ -972,7 +1015,7 @@ class GetLoot(
 
     override fun nextStep(state: MapLocationState): GamePad {
         d { " GET LOOT" }
-        val lootList = if (getGannonLoot) hasTriforce(state) else state.neededLoot
+        val lootList = if (getGannonLoot) hasTriforce(state) else neededReachableLoot(state).ifEmpty { state.neededLoot }
 
         val loot = lootList.sortedBy {
             it.point.distTo(state.link)

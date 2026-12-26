@@ -46,6 +46,7 @@ data class Agent(
     val wantsToShoot: Int = 0,
     val slot: Int = 0, // which enemy it was
     val isHalfWidth: Boolean = false,
+    val orbit: PatraOrbit? = null, // only patra's small eyes
 ) {
     val tileAttrib = TileAttribute(tile, attribute)
 

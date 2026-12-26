@@ -204,6 +204,7 @@ object Addresses {
        * │ 0x12       │ arrow: $1x flying, $2x spark ($28 after a hit). Wand swing: $3x (starts at $31)
        */
       val state = 0x00B9
+      const val STATE_FIRE = 0x20
 
       object Index {
          val sword = 0
@@ -216,6 +217,7 @@ object Addresses {
    }
 
    val pushBlockY = 0x008F
+   val pushBlockDir = 0x00A3
    val ememiesY = listOf(
       0x0085, // link is at 0084
       0x0086,
@@ -430,6 +432,13 @@ object Addresses {
 
    const val fluteTimer = 0x003C
    const val usedFlute  = 0x051B
+   const val SHOPKEEPER_SELLS = 2
+   const val GRUMBLE_LISTENS = 1 // state of object 1 in a cave: 0 = prices, 1 = text, 2 = link can buy
+   const val whirlwindTeleporting = 0x0522 // 1 = carrying link away, 2 = dropping him off
+   const val whirlwindLevelIndex = 0x0523 // the level of the next ride, 0 = level 1, not limited to 0-7
+
+   const val overworldFlags = 0x067F // one byte per room
+   const val ROOM_ITEM_TAKEN = 0x10
 
    const val worldFlagsAddrLo = 0x6BAF
    const val worldFlagsAddrHi = 0x6BB0
@@ -451,6 +460,12 @@ object Addresses {
          0x0043, 0x0044, 0x0045, 0x0046, 0x0047, 0x0048,
          0x0049 // extra
       )
+      // slot 0 is link
+      val objState = 0x00AC
+      const val objAngleFraction = 0x0380
+      const val objAngleWhole = 0x0394
+      const val patraManeuver = 0x045F
+
       // counts down so that stun timers only decrease once per 10 frames
       val stunCycle = 0x0026
 

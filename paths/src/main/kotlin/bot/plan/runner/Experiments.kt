@@ -120,6 +120,14 @@ class Experiments(private val masterPlan: PlanMaker) {
             nine.copy(name = "level9plan", bombs = 8, keys = 4),
             eight.copy(name = "level8plan", bombs = 4, keys = 4),
             seven.copy(name = "level7plan", bombs = 4, keys = 4),
+            seven.copy(
+                name = "level7hands",
+                startSave = "mapstate/mapstate_7_13.save",
+                plan = { masterPlan().getPlanPhase(Phases.lev(7), "Kill hands") },
+                bombs = 4,
+                keys = 4,
+                maxFramesPerTrial = 12000
+            ),
             six.copy(name = "level6plan", bombs = 4, keys = 4),
             five.copy(name = "level5plan", bombs = 4, keys = 2),
             four.copy(name = "level4plan", hearts = 8, bombs = 4, keys = 2, potion = true),

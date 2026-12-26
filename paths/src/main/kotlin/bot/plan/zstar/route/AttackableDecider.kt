@@ -5,16 +5,13 @@ import bot.state.Agent
 import bot.state.MapLocationState
 import bot.state.map.Direction
 import bot.state.map.MapCellAttribute
-import bot.state.map.horizontal
 import bot.state.map.opposite
-import bot.state.map.vertical
 import bot.state.oam.EnemyGroup
-import bot.state.oam.Monsters
+import bot.state.oam.EnemyObjectTypes
 import bot.state.oam.circleMonsterCenters
 import util.d
 
 object AttackableDecider {
-    private val DEBUG = false
     /**
      * it's annoying to watch link attack the spin guys, ignore those
      */
@@ -71,24 +68,7 @@ object AttackableDecider {
     //                        enemies.removeIf { it.tile in EnemyGroup.triforceTiles }
     //                    }
         }
-        // nuance here
-        // for sword guys, absolutely don't attack
-        // for ghosts, it's ok to attack in front, as long as you are not DIRECTLY in front
-        // problem: ghosts and swords use the same tile, making them indistinguishable
-        val haveWizzRobe = (state.frameState.level in Monsters.levelsWithNotSword)
-        if (DEBUG) {
-            if (enemies.any { !it.canAttackFront(state.frameState.level) }) {
-                for (dont in enemies.filter { !it.canAttackFront && it.dir == oppositeFrom }) {
-                    d { "SWORD FRONT $haveWizzRobe DONT CHECK ${dont.point} can't attack from ${dont.dir} link facing ${state.frameState.link.dir}" }
-                }
-            }
-        }
-        // allow attacking as long as not directly in line with the wizzrobe!
-        enemies.filter {
-            it.canAttackFront(state.frameState.level) ||
-                    (!haveWizzRobe && it.dir != oppositeFrom) ||
-                    (haveWizzRobe && (it.dir.vertical && state.frameState.link.y != it.y)) ||
-                    (haveWizzRobe && (it.dir.horizontal && state.frameState.link.x != it.x))
-        }
+        // goriyas and wizzrobes use the same tiles, but only darknuts block a hit from the front
+        enemies.filter { it.type !in EnemyObjectTypes.darknuts || it.dir != oppositeFrom }
     }
 }

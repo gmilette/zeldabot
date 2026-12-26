@@ -29,6 +29,7 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
         linkDir: Direction = state.frameState.link.dir,
         link: FramePoint = state.link
     ): PointMoveAction {
+        val clockActive = state.frameState.clockActivated
         val attackPossible = preparation.attackPossible
         val considerAttacks = RouteTo.allowAttack && attackPossible
         d(DEBUG) { " Determine route action consider=$considerAttacks "}
@@ -42,18 +43,22 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
             return PointMoveAction.ContinueAttack
         }
 
-        val safeToAttack = AttackActionBlockDecider.safeToAttack(link, MovementPrediction.progress(enemies, framesProgressed))
+        val safeToAttack = clockActive || AttackActionBlockDecider.safeToAttack(link, MovementPrediction.progress(enemies, framesProgressed))
         if (!safeToAttack) {
             d(DEBUG) { " Unsafe to attack! (decision) "}
         }
         val canAttack = preparation.canAttack && safeToAttack
-        val enemiesProgressed = MovementPrediction.progress(preparation.boomerangableBlockers, framesProgressed)
+        val enemiesProgressed = MovementPrediction.progress(preparation.boomerangableBlockers, framesProgressed, clockActive)
         val shouldLongBoomerang by lazy { preparation.canLongAttack && param.allowRangedAttack && boomerangCt <= 0 && AttackLongActionDecider.shouldBoomerang(state,
-            MovementPrediction.progress(preparation.boomerangableAgents, framesProgressed), enemiesProgressed, link, linkDir) }
-        val attackableAgents by lazy { MovementPrediction.progress(preparation.attackable(linkDir), framesProgressed) }
+            MovementPrediction.progress(preparation.boomerangableAgents, framesProgressed, clockActive), enemiesProgressed, link, linkDir) }
+        val attackableAgents by lazy {
+            MovementPrediction.progress(preparation.attackable(linkDir), framesProgressed, clockActive)
+                .filter { clockActive || !WizzrobeAim.hits(it, link) }
+        }
         val shouldLongAttack by lazy { canAttack && param.allowRangedAttack && AttackLongActionDecider.shouldShootSword(state, attackableAgents, link, linkDir) }
         val inRangeOf by lazy {
-            AttackActionDecider.inRangeOf(linkDir, link, enemies = attackableAgents, param.useB, faceEnemy = faceEnemy)
+            AttackActionDecider.inRangeOf(linkDir, link, enemies = attackableAgents, param.useB, faceEnemy = faceEnemy,
+                stunCycle = StunCycleDetector.UNKNOWN.copy(clockActive = clockActive))
         }
         val shouldShortAttack by lazy { canAttack && inRangeOf.isAttack }
         val facePoint by lazy { inRangeOf.toDirection().pointModifier(2)(link) }
@@ -109,7 +114,9 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
 //            return PointMoveAction.ForceAction.RandomAction(NavUtil.randomDir(state.link))
 //        }
 
-        val attackableAgents by lazy { preparation.attackable(linkDir) }
+        val attackableAgents by lazy {
+            preparation.attackable(linkDir).filter { state.frameState.clockActivated || !WizzrobeAim.hits(it, link) }
+        }
         val blockReflex: GamePad? = if (param.allowBlock && preparation.params.whatToAvoid != WhatToAvoid.JustEnemies) {
             AttackActionBlockDecider.blockReflex(state, enemies.filter { it.state == EnemyState.Alive })
         } else {
@@ -117,7 +124,8 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
         }
         BlockLog.noteReflex(param.allowBlock, preparation.params.whatToAvoid.name, blockReflex)
         DecisionLog.note(DecisionLog.REFLEX, blockReflex)
-        val safeToAttack = AttackActionBlockDecider.safeToAttack(link, enemies)
+        // the clock stops all enemies, and the game then tests no contact with them
+        val safeToAttack = state.frameState.clockActivated || AttackActionBlockDecider.safeToAttack(link, enemies)
 
         // check if link intersects any enemies or dangerzones..?
         val isSafe = state.currentMapCell.zstar.neighborFinder
@@ -166,7 +174,7 @@ class RouteToDetermineAction(val preparation: RoutePreparation) {
                 PointMoveAction.ContinueAttack
             }
             // this makes it so that link will keep trying to attack, instead of turning around during it
-            isAttacking -> {
+            isAttacking && !(state.frameState.canWalkAfterSwing && inRangeOf == GamePad.None) -> {
                 d(DEBUG) { " Route Action -> Keep Attacking" }
                 PointMoveAction.ContinueAttack
             }

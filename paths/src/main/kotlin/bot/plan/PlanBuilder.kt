@@ -61,31 +61,35 @@ class PlanBuilder(
         var previousCell: MapCell? = null
         for (mapCell in optimizer.correct(path.vertexList)) {
             if (mapCell.mapLoc != lastMapLoc) {
-                previousCell?.let { currentCell ->
-                    if (currentCell.mapData.attributes.contains(MapCellAttribute.HasBombEnemies)) {
-                        if (currentCell.mapData.attributes.contains(MapCellAttribute.SlowForEnemiesToAppear)) {
-                            add(currentCell.mapLoc, completeIfHaveFullBombs(completeIfHaveEnemies(Wait(200))))
-                        } else {
-                            // give level a chance to start
-                            add(currentCell.mapLoc, completeIfHaveFullBombs(completeIfHaveEnemies(Wait(20))))
-                        }
-                        val killAction = completeIfHaveFullBombs(
-                            lootAndKill(
-                                KillAll(
-                                    numberLeftToBeDead = 0,
-                                    lookForBombs = true
-                                )
-                            )
-                        )
-                        add(currentCell.mapLoc, killAction)
-                    }
-                }
+                previousCell?.let { killForBombs(it) }
                 previousCell = mapCell
                 val move = MoveTo(lastMapLoc, mapCell, level)
                 add(mapCell.mapLoc, lootAndMove(move))
             }
         }
         return this
+    }
+
+    /** a room link walks through gets this from [routeTo], the last room of a route does not */
+    fun killForBombsHere() {
+        killForBombs(mapCell(lastMapLoc))
+    }
+
+    private fun killForBombs(cell: MapCell) {
+        val attributes = cell.mapData.attributes
+        if (!attributes.contains(MapCellAttribute.HasBombEnemies)) return
+        // give level a chance to start
+        val wait = if (attributes.contains(MapCellAttribute.SlowForEnemiesToAppear)) 200 else 20
+        add(cell.mapLoc, completeIfHaveEnoughBombs(completeIfHaveEnemies(Wait(wait))))
+        val killAction = completeIfHaveEnoughBombs(
+            lootAndKill(
+                KillAll(
+                    numberLeftToBeDead = 0,
+                    lookForBombs = true
+                )
+            )
+        )
+        add(cell.mapLoc, killAction)
     }
 
     fun objective(item: ZeldaItem) {
@@ -165,12 +169,55 @@ class PlanBuilder(
         return this
     }
 
+    /** leaves the way to [before] at the room closest to [stop], and comes back there */
+    fun detour(stop: DestType, before: DestType, worthIt: (MapLocationState) -> Boolean) {
+        detourFrom(turnOff(stop, before), worthIt) { obj(stop) }
+    }
+
+    /** goes back to where it turned off, so the steps after it work with or without the detour */
+    fun detourFrom(turnOff: MapLoc, worthIt: (MapLocationState) -> Boolean, steps: PlanBuilder.() -> Unit) {
+        routeTo(turnOff)
+        onlyIf(worthIt) {
+            steps()
+            routeTo(turnOff)
+        }
+    }
+
+    fun turnOff(stop: DestType, before: DestType): MapLoc {
+        val stopLoc = mapData.findObjective(stop).mapLoc
+        val way = rooms(lastMapLoc, mapData.findObjective(before).mapLoc)
+        // reversed, so of two equally close rooms he decides at the later one
+        return way.reversed().minBy { rooms(it, stopLoc).size + rooms(stopLoc, it).size }
+    }
+
+    private fun rooms(from: MapLoc, to: MapLoc): List<MapLoc> =
+        optimizer.findPath(from, to)?.vertexList?.map { it.mapLoc } ?: error("no way from $from to $to")
+
+    /** the steps after it must work from where [steps] end and from where they start */
+    fun onlyIf(worthIt: (MapLocationState) -> Boolean, steps: PlanBuilder.() -> Unit) {
+        val detour = Detour(worthIt)
+        add(lastMapLoc, detour.decide)
+        makeSegment()
+        val before = segments.toList()
+        steps()
+        makeSegment()
+        val optional = segments.drop(before.size).map { seg ->
+            seg.copy(plan = seg.plan.map(detour::step))
+        }
+        segments = (before + optional).toMutableList()
+    }
+
     fun String.seg() {
         seg(this)
     }
 
     operator fun Action.unaryPlus() {
         add(lastMapLoc, this)
+    }
+
+    /** like [addNext], but walks back if link slips into [neighbor] on the way */
+    fun addNextStaying(nextLoc: MapLoc, neighbor: MapLoc, action: Action) {
+        add(nextLoc, ReturnFrom(setOf(neighbor), mapCell(lastMapLoc), level, action))
     }
 
     fun addNext(nextLoc: MapLoc, action: Action) {
@@ -262,12 +309,20 @@ class PlanBuilder(
         get() {
             // need to redo this so that link moves back to the position
             add(lastMapLoc, lootAndKill(KillAll(considerEnemiesInCenter = true)))
-            goTo(FramePoint(3.grid, 8.grid))
+            // a clock freezes them out of his reach until he leaves the room
+            onlyIf({ it.frameState.clockActivated && it.numEnemiesAliveInCenter() > 0 }) {
+                leftm
+                rightm
+                add(lastMapLoc, lootAndKill(KillAll(considerEnemiesInCenter = true)))
+            }
+            onlyIf({ it.numEnemiesAliveInCenter() > 0 }) {
+                goTo(FramePoint(3.grid, 8.grid))
 //            goTo(FramePoint(7.grid, 7.grid)) // second to bottom
-            goTo(FramePoint(8.grid, 8.grid)) // bottom center
-            // shoot with arrows?
-            switchToArrow()
-            add(lastMapLoc, KillAllInCenter())
+                goTo(FramePoint(8.grid, 8.grid)) // bottom center
+                // shoot with arrows?
+                switchToArrow()
+                add(lastMapLoc, KillAllInCenter())
+            }
             return this
         }
     val killb: PlanBuilder
@@ -701,10 +756,10 @@ class PlanBuilder(
         return this
     }
 
-    fun goTo(to: FramePoint, makePassable: FramePoint? = null, ignoreProjectiles: Boolean = false, monitorEnabled: Boolean = true): PlanBuilder {
+    fun goTo(to: FramePoint, makePassable: FramePoint? = null, ignoreProjectiles: Boolean = false): PlanBuilder {
         // need to add this elsewhere probably
         add(lastMapLoc, StartAtAction(0, -1))
-        goAbout(to, 2, 1, false, makePassable = makePassable, ignoreProjectiles = ignoreProjectiles, monitorEnabled = monitorEnabled)
+        goAbout(to, 2, 1, false, makePassable = makePassable, ignoreProjectiles = ignoreProjectiles)
         return this
     }
 
@@ -715,9 +770,10 @@ class PlanBuilder(
     }
 
     private fun bombThenGoIn(entrance: FramePoint, itemLoc: FramePoint = InLocations.Overworld.centerItem, showLetter: Boolean = false): PlanBuilder {
-        bomb(entrance.copy(y = entrance.y + 8))
+        bomb(entrance.copy(y = entrance.y + 8), faceFirst = Direction.Up)
 
-        add(lastMapLoc, CompleteIfMapChanges(ReBombIfNecessary(InsideNav(entrance, makePassable = entrance))))
+        // the wall opens when the bomb bursts, so he must not dodge the smoke
+        add(lastMapLoc, CompleteIfMapChanges(ReBombIfNecessary(InsideNav(entrance, ignoreProjectiles = true, makePassable = entrance))))
 
         goIn(GamePad.MoveUp, 5)
 
@@ -740,14 +796,16 @@ class PlanBuilder(
 
     private fun digdoggerWhistle() {
         switchToWhistle()
-        goIn(GamePad.None, 100)
         plan.add(UseItem())
     }
 
     private fun goInGetCenterItem(to: FramePoint, itemLoc: FramePoint = InLocations.Overworld.centerItem, showLetter: Boolean = false): PlanBuilder {
         // it's possible the shop will be printing something and that
         // can take some time, either wait for it to be done
-        goTo(to, makePassable = to, monitorEnabled = false)
+        add(lastMapLoc, StartAtAction(0, -1))
+        val neighbors = with(lastMapLoc) { setOf(up, down, left, right) }
+        add(lastMapLoc, ReturnFrom(neighbors, mapCell(lastMapLoc), level,
+            InsideNavAbout(to, 2, makePassable = to, setMonitorEnabled = false)))
         // move in the door
         goInConsume(GamePad.MoveUp, 5)
         if (showLetter) {
@@ -789,8 +847,8 @@ class PlanBuilder(
 //        startAt(0)
         toggleMenu()
         plan.add(SwitchToItem { item } )
-        goIn(GamePad.None, 100)
-        toggleMenu()
+        plan.add(CloseItemMenu())
+        goIn(GamePad.None, 10)
     }
 
     private fun toggleMenu() {
@@ -828,6 +886,14 @@ class PlanBuilder(
         switchToItem(Inventory.Selected.letter)
     }
 
+    /** link must have the triforce of [level] */
+    fun whistleTo(level: Int, thenFrom: MapLoc): PlanBuilder {
+        val entrance = mapData.findObjective(Dest.level(level)).mapLoc
+        switchToWhistle()
+        add(entrance, RideWhirlwind(level, entrance, thenFrom))
+        return this
+    }
+
     fun switchToWhistle() {
         plan.add(SwitchToItemConditionally(Inventory.Selected.whistle))
     }
@@ -860,11 +926,8 @@ class PlanBuilder(
         val burnFrom = from.pointModifier(MapConstants.twoGrid)(to)
         val opposite = from.opposite()
 
-        val directionExit: Direction = mapCell(lastMapLoc).exits.keys.firstNotNullOf {
-            if (mapCell(lastMapLoc).exits[it]?.isNotEmpty() == true) it else null
-        }
-        val mod = directionExit.mapLocModifier()
-        val exitLoc = mod(lastMapLoc)
+        val exit = mapCell(lastMapLoc).nearestExit(burnFrom) ?: opposite
+        val exitLoc = exit.mapLocModifier()(lastMapLoc)
         plan.add(makePositionBurn(burnFrom, opposite.toGamePad(), to, exitLoc))
 
 //        goIn(opposite.toGamePad(), 16)
@@ -876,7 +939,7 @@ class PlanBuilder(
         OrderedActionSequence(listOf(
             InsideNav(burnFrom, tag = "burn position"),
             GoIn(MapConstants.fourthGrid, direction, desiredDirection = direction.toDirection(), reset = true),
-            GoIn(2, GamePad.B, reset = true),
+            LightFire(direction.toDirection()),
             GoIn(75, GamePad.None, reset = true),
             CompleteIfMapChanges(WaitUntilFireIsGone()),
             if (retry) {
@@ -913,9 +976,9 @@ class PlanBuilder(
     }
 
     fun goAbout(to: FramePoint, horizontal: Int, vertical: Int = 1, negVertical: Boolean = false, ignoreProjectiles: Boolean = false,
-                makePassable: FramePoint? = null, monitorEnabled: Boolean = true): PlanBuilder {
+                makePassable: FramePoint? = null): PlanBuilder {
         add(lastMapLoc, InsideNavAbout(to, horizontal, vertical, negVertical = if (negVertical) 1 else 0,
-            ignoreProjectiles = ignoreProjectiles, makePassable = makePassable, setMonitorEnabled = monitorEnabled))
+            ignoreProjectiles = ignoreProjectiles, makePassable = makePassable))
         return this
     }
 
@@ -989,50 +1052,50 @@ class PlanBuilder(
         goIn(GamePad.None, 1200)
     }
 
-    fun bomb(target: FramePoint, switch: Boolean = true): PlanBuilder {
+    fun bomb(target: FramePoint, switch: Boolean = true, faceFirst: Direction? = null): PlanBuilder {
         if (switch) {
             switchToBomb()
         }
         // wait a little longer
         goIn(GamePad.None, 10)
         // ordered sequence, bomb and movement
-        add(lastMapLoc, Bomb(target))
+        add(lastMapLoc, Bomb(target, faceFirst))
 
         return this
     }
 
     val bombUpNoBlock: PlanBuilder
         get() {
-            doBomb(lastMapLoc.up, InLocations.topMiddleBombSpot, allowBlocking = false)
+            doBomb(lastMapLoc.up, Direction.Up, InLocations.topMiddleBombSpot, allowBlocking = false)
             return this
         }
     val bombUp: PlanBuilder
         get() {
-            doBomb(lastMapLoc.up, InLocations.topMiddleBombSpot)
+            doBomb(lastMapLoc.up, Direction.Up, InLocations.topMiddleBombSpot)
             return this
         }
     val bombLeft: PlanBuilder
         get() {
-            doBomb(lastMapLoc.left, InLocations.bombLeft)
+            doBomb(lastMapLoc.left, Direction.Left, InLocations.bombLeft)
             return this
         }
     val bombRightExactly: PlanBuilder
         get() {
-            doBomb(lastMapLoc.right, InLocations.bombRightExactly)
+            doBomb(lastMapLoc.right, Direction.Right, InLocations.bombRightExactly)
             return this
         }
 
     val bombRight: PlanBuilder
         get() {
-            doBomb(lastMapLoc.right, InLocations.bombRight)
+            doBomb(lastMapLoc.right, Direction.Right, InLocations.bombRight)
             return this
         }
 
-    private fun doBomb(nextLoc: MapLoc, bombLoc: FramePoint, allowBlocking: Boolean = true): PlanBuilder {
+    private fun doBomb(nextLoc: MapLoc, wall: Direction, bombLoc: FramePoint, allowBlocking: Boolean = true): PlanBuilder {
         switchToBomb()
         // wait a little longer
         goIn(GamePad.None, 10)
-        add(nextLoc, BombThenMove(bombLoc = bombLoc, moveTo = moveTo(nextLoc, allowBlocking = allowBlocking)))
+        add(nextLoc, BombThenMove(bombLoc = bombLoc, moveTo = moveTo(nextLoc, allowBlocking = allowBlocking), room = mapCell(lastMapLoc), wall = wall))
 
         return this
     }

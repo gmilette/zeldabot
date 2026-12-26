@@ -86,7 +86,8 @@ fun makePush(push: InLocations.Push = InLocations.Push.diamondLeft,
         CompleteIfMapChanges(InsideNav(stairs.point,
             push.ignoreProjectiles,
             makePassable = push.point,
-            highCost = push.highCost,
+            highCost = push.highCostAfterPush,
+            pushedFrom = push.point,
         )),
         // get items then move out of stairs
         CompleteIfMapChanges(OrderedActionSequence(listOf(

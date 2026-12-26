@@ -95,7 +95,13 @@ data class DirectionMap(
 ) {
     val all = up + down + left + right
 
-    fun dirFront(agent: Agent): Direction? = dirFront(agent.tile)
+    // a wizzrobe has the same tiles as a darknut, but they do not tell where it looks
+    fun dirFront(agent: Agent): Direction? =
+        if (agent.type in EnemyObjectTypes.wizzrobes) {
+            agent.dir.takeIf { it != Direction.None }
+        } else {
+            dirFront(agent.tile)
+        }
 
     fun inAny(tile: Int): Boolean = tile in all
 
@@ -301,7 +307,10 @@ object Monsters {
         tile = setOf(0xCA, 0xC2, 0xc8, 0xcc, 0xce, 0xc0, 0xdc, 0xda, 0xd4, 0xd2, 0xd8, 0xd0, 0xd6, 0xc6, 0xde),
         color = grey
     ).immuneToB().inL().typeD()
-    val gohma = Monster(name = "spider", objType = ObjectType(other = setOf(0x33, 0x34))).immuneToB().inL().typeD()
+    val gohma = Monster(name = "spider",
+        objType = ObjectType(other = setOf(0x33, 0x34)),
+        tile = setOf(spiderHeadOpen, spiderHeadOpening)
+    ).immuneToB().inL().arrowKillable().typeD()
     val moldorm = Monster(name = "cirleworm",
         objType = ObjectType(other = setOf(0x41)),
         tile = setOf(0x9E, 0xA0),

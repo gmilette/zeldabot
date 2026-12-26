@@ -25,6 +25,10 @@ class PassableGridCustomizer(
     fun customizePassable(param: ZRouteParam): PassableMap {
         val passable = resetPassable(param.start)
         setForcePassable(passable, param.rParam.forcePassable)
+        setForcePassable(passable, param.rParam.forceImpassable, setTo = false)
+        if (param.rParam.forceImpassable.any { it.stopsLinkAt(param.start) }) {
+            setForcePassable(passable, listOf(param.start))
+        }
         return passable
     }
 
@@ -43,6 +47,11 @@ class PassableGridCustomizer(
         }
         return passable
     }
+
+    // only the lower half of Link collides
+    private fun FramePoint.stopsLinkAt(link: FramePoint): Boolean =
+        link.x in x - MapConstants.oneGrid + 1 until x + MapConstants.oneGrid &&
+            link.y in y - MapConstants.oneGrid + 1 until y + MapConstants.halfGrid
 
     private fun setForcePassable(passable: PassableMap, passableSpot: List<FramePoint> = emptyList(), setTo: Boolean = true) {
         if (passableSpot.isNotEmpty()) {
@@ -65,7 +74,7 @@ class GridCustomizer(
 
     fun customize(param: ZRouteParam): CostMap {
         val costsF = initialMap.copy()
-        setEnemyCostsByIntersect(costsF, param.enemies, param.projectiles, 0)
+        setEnemyCostsByIntersect(costsF, param.enemies.filterNot { it.stunnedUntilPassedBy(param.start) }, param.projectiles, 0)
         setForceHighCost(costsF, param.rParam.forceHighCost)
         return costsF
     }
@@ -96,7 +105,7 @@ class GridCustomizer(
         // we may want to leave out in front of grids
         val ADD_ENEMY_IN_FRONT = true
         val inFrontOf = RouteToGetInFrontOf.getInFrontOfGrids(
-            if (ADD_ENEMY_IN_FRONT) enemies.agents() else emptyList(),
+            if (ADD_ENEMY_IN_FRONT) enemies.agents().filterNot { MovementPrediction.harmlessFor(it, 1) } else emptyList(),
             projectiles.agents()
         )
         val enemyRect = (enemies + projectiles + inFrontOf) //.map { it.toRect() }
@@ -104,6 +113,12 @@ class GridCustomizer(
 //        setEnemyCostsAll(costsF, enemyRect)
         setEnemyCosts(costsF, enemyRect)
     }
+
+    // two enemy widths, link walks at least one pixel per frame
+    private val FRAMES_TO_WALK_PAST = MapConstants.twoGrid
+
+    private fun FramePoint.stunnedUntilPassedBy(link: FramePoint): Boolean =
+        agent?.let { MovementPrediction.harmlessFor(it, distTo(link) + FRAMES_TO_WALK_PAST) } ?: false
 
     private fun progress(pt: FramePoint, progress: Int): FramePoint {
         val agent = pt.agent ?: return pt

@@ -16,6 +16,17 @@ object EnemyObjectTypes {
 
     fun isPeahat(type: Int): Boolean = type == peahat
 
+    private const val STATE_BOUNCING = 0x30
+
+    // a shot that bounced off the shield is still drawn, but cannot hit link anymore
+    fun isBouncedShot(type: Int, objState: Int): Boolean =
+        type in bouncingShots && (objState and 0xF0) == STATE_BOUNCING
+
+    private const val WIZZROBE_FADING = 0x40
+
+    // the teleporting wizzrobe counts down from $FF; below $40 it is not in the room
+    fun isWizzrobeGone(objState: Int): Boolean = objState < WIZZROBE_FADING
+
     /**
      * Gleeok 1–4 are the number of heads, in order.
      * bubbleFlashing is the one that blocks the sword temporarily. Between bubble2 and bubble3, one blocks the sword until a fairy and the other unblocks it, but the code doesn’t say which is which.
@@ -130,6 +141,9 @@ object EnemyObjectTypes {
     const val unused69 = 0x69
     const val cavePersonFirst = 0x6A
 
+    // monsters and their shots, not people, and not the rupees that lie in a room as one object
+    val enemies = (lynelBlue..deadDummy).toSet() - rupeeStash - (person1..person8).toSet()
+
     val lynels = setOf(lynelBlue, lynelRed)
     val moblins = setOf(moblinBlue, moblinRed)
     val goriyas = setOf(goriyaBlue, goriyaRed)
@@ -141,6 +155,7 @@ object EnemyObjectTypes {
     val keese = setOf(keeseBlue, keeseRed, keese3)
     val ghinis = setOf(ghini, flyingGhini)
     val wizzrobes = setOf(wizzrobeBlue, wizzrobeRed)
+    val bouncingShots = setOf(flyingRock, monsterShot54, swordShot, monsterShot58, monsterShot59, monsterShot5A, arrow)
     val bubbles = setOf(bubbleFlashing, bubble2, bubble3)
     val boulders = setOf(boulderSet, boulder)
 

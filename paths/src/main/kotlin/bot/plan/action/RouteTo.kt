@@ -87,6 +87,7 @@ class RouteTo(val params: Param = Param()) {
 
     data class RoutingParamCommon(
         val forcePassable: List<FramePoint> = emptyList(),
+        val forceImpassable: List<FramePoint> = emptyList(),
         // could be used to avoid spots in front of sword guys too
         val forceHighCost: List<FramePoint> = emptyList(),
         /**
@@ -293,7 +294,7 @@ class IsGoal(
         determine.nextAttackAction(state, emptyList(),
             state.frameState.enemies, // not sure if this will contain what i want
             param, routeAction.boomerangCt,
-            routeAction.theAttack.isAttacking(state),
+            state.frameState.standsStillToSwing,
             faceEnemy = isSafe && false, // just for now never face the enemy
             framesProgressed = framesProgressed,
             link = point, linkDir = point.direction ?: Direction.None
