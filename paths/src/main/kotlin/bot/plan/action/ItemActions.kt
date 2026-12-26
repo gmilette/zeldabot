@@ -332,8 +332,8 @@ private val FrameState.hasPotion
 
 
 // any time enter shop add this action just in case
-class ShowLetterConditionally : Action {
-    private val switchSequence = mutableListOf(
+class ShowLetterConditionally(
+    steps: List<Action> = listOf(
         GoInConsume(MapConstants.twoGrid, GamePad.MoveUp),
         GoIn(50, GamePad.None),
 //        WaitForPotionOrOldWoman(),
@@ -344,16 +344,20 @@ class ShowLetterConditionally : Action {
         // the lady talks first, then she sells the potions
         WaitUntilShopIsOpen(),
     )
-
+) : Action {
     private var frameCt = 0
 
-    private val sequence = OrderedActionSequence(switchSequence, restartWhenDone = false)
+    private val sequence = OrderedActionSequence(steps, restartWhenDone = false)
 
     override fun complete(state: MapLocationState): Boolean {
         // if there is a potion in the inventory skip,
         // if there is just a letter then we need to show it I think
-        return (sequence.done) || (state.frameState.inventory.hasPotion)
+        return state.frameState.inventory.hasPotion || isLastStepComplete(state)
     }
+
+    // the sequence is done as soon as its last step starts
+    private fun isLastStepComplete(state: MapLocationState): Boolean =
+        sequence.done && sequence.currentAction?.complete(state) != false
 
     override fun target(): FramePoint {
         return sequence.target()
