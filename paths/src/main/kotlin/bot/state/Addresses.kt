@@ -204,7 +204,7 @@ object Addresses {
        * │ 0x12       │ arrow: $1x flying, $2x spark ($28 after a hit). Wand swing: $3x (starts at $31)
        */
       val state = 0x00B9
-      const val STATE_FIRE = 0x20
+      const val stateFire = 0x20
 
       object Index {
          val sword = 0
@@ -432,13 +432,13 @@ object Addresses {
 
    const val fluteTimer = 0x003C
    const val usedFlute  = 0x051B
-   const val SHOPKEEPER_SELLS = 2
-   const val GRUMBLE_LISTENS = 1 // state of object 1 in a cave: 0 = prices, 1 = text, 2 = link can buy
+   const val shopkeeperSells = 2
+   const val grumbleListens = 1 // state of object 1 in a cave: 0 = prices, 1 = text, 2 = link can buy
    const val whirlwindTeleporting = 0x0522 // 1 = carrying link away, 2 = dropping him off
    const val whirlwindLevelIndex = 0x0523 // the level of the next ride, 0 = level 1, not limited to 0-7
 
    const val overworldFlags = 0x067F // one byte per room
-   const val ROOM_ITEM_TAKEN = 0x10
+   const val roomItemTaken = 0x10
 
    const val worldFlagsAddrLo = 0x6BAF
    const val worldFlagsAddrHi = 0x6BB0

@@ -68,11 +68,11 @@ data class FrameState(
 
     /** the shopkeeper has said his text, now link can buy */
     val isShopOpen: Boolean by lazy {
-        personState == Addresses.SHOPKEEPER_SELLS
+        personState == Addresses.shopkeeperSells
     }
     /** his text is over, so he takes the bait */
     val isGrumbleListening: Boolean by lazy {
-        personState == Addresses.GRUMBLE_LISTENS
+        personState == Addresses.grumbleListens
     }
     private val personState: Int by lazy {
         api.readCPU(Addresses.More.objState + 1)
@@ -80,7 +80,7 @@ data class FrameState(
 
     /** link has taken what the cave in this overworld room held */
     val isCaveEmpty: Boolean by lazy {
-        api.readCPU(Addresses.overworldFlags + mapLoc) and Addresses.ROOM_ITEM_TAKEN != 0
+        api.readCPU(Addresses.overworldFlags + mapLoc) and Addresses.roomItemTaken != 0
     }
 
     val isLevelItemRoom = gameMode == 9 || gameMode == 10 //10 is the transition
@@ -154,7 +154,7 @@ data class Inventory(
     val hasWand by lazy { api.readCpuB(Addresses.hasRod) }
     val isCandleFireLit by lazy {
         listOf(Addresses.LinkProjectileAddr.Index.bomb, Addresses.LinkProjectileAddr.Index.bomb2).any {
-            api.readCPU(Addresses.LinkProjectileAddr.state + it) and 0xF0 == Addresses.LinkProjectileAddr.STATE_FIRE
+            api.readCPU(Addresses.LinkProjectileAddr.state + it) and 0xF0 == Addresses.LinkProjectileAddr.stateFire
         }
     }
     val numBombs = api.readCPU(Addresses.numBombs)
