@@ -35,7 +35,11 @@ object MovementPrediction {
     }
 
     fun progress(agents: List<Agent>, progress: Int, clockActive: Boolean = false): List<Agent> =
-        if (clockActive) agents else agents.map { progress(it, progress) }
+        if (clockActive) {
+            agents
+        } else {
+            agents.map { progress(it, progress) }
+        }
 
     fun progressUntilPassable(agent: Agent, progress: Int, passableMap: PassableMap): Agent {
         if (progress == 0) return agent
