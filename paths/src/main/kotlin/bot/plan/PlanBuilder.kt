@@ -215,9 +215,9 @@ class PlanBuilder(
         add(lastMapLoc, this)
     }
 
-    /** like [addNext], but walks back if link slips into [neighbor] on the way */
-    fun addNextStaying(nextLoc: MapLoc, neighbor: MapLoc, action: Action) {
-        add(nextLoc, ReturnFrom(setOf(neighbor), mapCell(lastMapLoc), level, action))
+    /** the room monitor brings link back here if he slips into another room */
+    fun stayHere() {
+        add(lastMapLoc, StartAtAction(lastMapLoc, level))
     }
 
     fun addNext(nextLoc: MapLoc, action: Action) {
@@ -802,10 +802,9 @@ class PlanBuilder(
     private fun goInGetCenterItem(to: FramePoint, itemLoc: FramePoint = InLocations.Overworld.centerItem, showLetter: Boolean = false): PlanBuilder {
         // it's possible the shop will be printing something and that
         // can take some time, either wait for it to be done
+        stayHere()
+        add(lastMapLoc, NoEscapeAction(InsideNavAbout(to, 2, makePassable = to)))
         add(lastMapLoc, StartAtAction(0, -1))
-        val neighbors = with(lastMapLoc) { setOf(up, down, left, right) }
-        add(lastMapLoc, ReturnFrom(neighbors, mapCell(lastMapLoc), level,
-            InsideNavAbout(to, 2, makePassable = to, setMonitorEnabled = false)))
         // move in the door
         goInConsume(GamePad.MoveUp, 5)
         if (showLetter) {
@@ -1095,7 +1094,8 @@ class PlanBuilder(
         switchToBomb()
         // wait a little longer
         goIn(GamePad.None, 10)
-        add(nextLoc, BombThenMove(bombLoc = bombLoc, moveTo = moveTo(nextLoc, allowBlocking = allowBlocking), room = mapCell(lastMapLoc), wall = wall))
+        stayHere()
+        add(nextLoc, BombThenMove(bombLoc = bombLoc, moveTo = moveTo(nextLoc, allowBlocking = allowBlocking), wall = wall))
 
         return this
     }

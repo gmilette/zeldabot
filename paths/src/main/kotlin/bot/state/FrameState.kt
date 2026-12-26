@@ -66,6 +66,10 @@ data class FrameState(
     val isDead: Boolean
         get() = gameMode == 8
 
+    /** in a room, not in a cellar, a cave or on the way between rooms */
+    val isNormalPlay: Boolean
+        get() = gameMode == 5
+
     /** the shopkeeper has said his text, now link can buy */
     val isShopOpen: Boolean by lazy {
         personState == Addresses.shopkeeperSells

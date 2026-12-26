@@ -125,10 +125,13 @@ class OrderedActionSequence(
     var stepName: String = ""
 
     override val actionLoc: MapLoc
-        get() = actions.firstOrNull { it.actionLoc >= 0 }?.actionLoc ?: -3
+        get() = moving?.actionLoc ?: -3
 
     override val levelLoc: MapLoc
-        get() = actions.firstOrNull { it.actionLoc >= 0 }?.levelLoc ?: -3
+        get() = moving?.levelLoc ?: -3
+
+    private val moving: Action?
+        get() = currentAction?.takeIf { it.actionLoc >= 0 } ?: actions.firstOrNull { it.actionLoc >= 0 }
 
     // keep popping the stack
 //    private var stack = action

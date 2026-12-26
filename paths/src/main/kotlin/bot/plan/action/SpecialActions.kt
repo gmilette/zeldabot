@@ -6,12 +6,7 @@ import bot.state.FramePoint
 import bot.state.GamePad
 import bot.state.MapLoc
 import bot.state.MapLocationState
-import bot.state.down
-import bot.state.left
-import bot.state.right
-import bot.state.up
 import bot.state.map.Direction
-import bot.state.map.MapCell
 import bot.state.map.MapConstants
 import bot.state.map.grid
 import util.d
@@ -85,10 +80,7 @@ class BombRetryTimer(private val limit: Int = 500) {
 
 class BombThenMove(bombLoc: FramePoint = InLocations.topMiddleBombSpot,
                    private val moveTo: MoveTo,
-                   private val room: MapCell? = null,
                    wall: Direction? = null): WrappedAction(moveTo) {
-    private var wayBack: MoveTo? = null
-
     private val retry = BombRetryTimer()
     // keep doing this until moveTo Succeeds
     val sequence = OrderedActionSequence(
@@ -98,19 +90,7 @@ class BombThenMove(bombLoc: FramePoint = InLocations.topMiddleBombSpot,
         ), restartWhenDone = true
     )
 
-    // the bomb spot of this room can be right behind the door link came in by, so in the wrong room he would bomb there
-    private fun wayBack(state: MapLocationState): MoveTo? {
-        val at = state.frameState.mapLoc
-        wayBack = if (state.frameState.level == moveTo.levelLoc && slippedInto(at, room?.mapLoc, moveTo.to)) {
-            wayBack?.takeIf { it.from == at } ?: MoveTo(at, checkNotNull(room), moveTo.levelLoc)
-        } else {
-            null
-        }
-        return wayBack
-    }
-
     override fun nextStep(state: MapLocationState): GamePad {
-        wayBack(state)?.let { return it.nextStep(state) }
         if (retry.shouldRestart(placingBomb = sequence.currentAction is Bomb)) {
             sequence.restart()
         }
@@ -118,11 +98,8 @@ class BombThenMove(bombLoc: FramePoint = InLocations.topMiddleBombSpot,
     }
 
     override val name: String
-        get() = wayBack?.let { "Return to bomb: ${it.name}" } ?: "Bomb then ${super.name} doing ${sequence.stepName} ${retry.frames}"
+        get() = "Bomb then ${super.name} doing ${sequence.stepName} ${retry.frames}"
 }
-
-internal fun slippedInto(at: MapLoc, room: MapLoc?, next: MapLoc): Boolean =
-    room != null && at != next && at in listOf(room.up, room.down, room.left, room.right)
 
 class Level3SequenceThenDo(private val sequence: OrderedActionSequence, action: Action) : WrappedAction(action) {
     private var frameCt = 0

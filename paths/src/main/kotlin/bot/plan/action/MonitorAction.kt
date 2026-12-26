@@ -283,6 +283,9 @@ class MoveHistoryAction(private val wrapped: Action, private val escapeAction: A
     private var frames = 0
     private val framesPerEscape = 1000 // 2000
 
+    override val actionLoc: MapLoc
+        get() = wrapped.actionLoc
+
     override fun target(): FramePoint {
         return wrapped.target()
     }
@@ -436,7 +439,10 @@ class StayInCurrentMapCell(private val wrapped: Action) : Action {
             failureCt++
         }
 
-        return if (isInCurrent || failureCt < 70) {
+        // a step that knows where it is going has no reason to be in any other room, only in a cellar on the way
+        val isLost = state.frameState.isNormalPlay &&
+            wrapped.actionLoc >= 0 && wrapped.actionLoc != state.currentMapCell.mapLoc
+        return if (isInCurrent || (!isLost && failureCt < 70)) {
             wrapped.nextStep(state)
         } else {
             d { " should be at ${state.movedTo} but am at ${state.currentMapCell.mapLoc}"}

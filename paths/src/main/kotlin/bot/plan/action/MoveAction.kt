@@ -264,33 +264,6 @@ class InsideNavAbout(
         get() = "Nav to about $point $tag avoid ${routeTo.params.whatToAvoid}"
 }
 
-/** walks back when link slips into one of [neighbors] during an action that belongs in [room] */
-class ReturnFrom(private val neighbors: Set<MapLoc>, private val room: MapCell, private val level: Int, wrapped: Action) : WrappedAction(wrapped) {
-    private var wayBack: MoveTo? = null
-
-    override val monitorEnabled: Boolean
-        get() = wrapped.monitorEnabled
-
-    private fun slippedOut(state: MapLocationState) =
-        state.frameState.level == level && state.frameState.mapLoc in neighbors
-
-    override fun complete(state: MapLocationState): Boolean =
-        !slippedOut(state) && super.complete(state)
-
-    override fun nextStep(state: MapLocationState): GamePad {
-        if (!slippedOut(state)) {
-            wayBack = null
-            return super.nextStep(state)
-        }
-        val neighbor = state.frameState.mapLoc
-        val back = wayBack?.takeIf { it.from == neighbor } ?: MoveTo(neighbor, room, level).also { wayBack = it }
-        return back.nextStep(state)
-    }
-
-    override val name: String
-        get() = if (wayBack != null) "Return from ${wayBack?.from} to ${room.mapLoc}" else super.name
-}
-
 class StartAtAction(val at: MapLoc = 0, val atLevel: Int = -1) : Action {
     override fun complete(state: MapLocationState): Boolean =
         true.also {
