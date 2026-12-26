@@ -3,6 +3,7 @@ package bot.plan.action.routeto
 import bot.state.Agent
 import bot.state.FramePoint
 import bot.state.map.Direction
+import bot.state.map.MapConstants
 import bot.state.oam.EnemyObjectTypes
 
 /**
@@ -10,9 +11,7 @@ import bot.state.oam.EnemyObjectTypes
  * Half a square to the side link can strike at it from the front and the shot does not come or misses.
  */
 object WizzrobeAim {
-    private const val SQUARE = 16
-    // the rows of squares in the game start this much above the ones of the bot
-    private const val TOP_OF_MAP = 61
+    private const val SQUARE = MapConstants.oneGrid
     private const val SHOT_REACH = 8
     private val shotColumn = -12..4
 
@@ -29,5 +28,6 @@ object WizzrobeAim {
         }
     }
 
-    private fun row(y: Int) = (y + TOP_OF_MAP) / SQUARE
+    // the squares of the game count from the top of the screen, not of the map
+    private fun row(y: Int) = (y + MapConstants.yAdjust) / SQUARE
 }
