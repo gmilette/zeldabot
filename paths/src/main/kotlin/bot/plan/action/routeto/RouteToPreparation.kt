@@ -84,7 +84,7 @@ class RoutePreparation(val params: Param = Param()) {
 
         val affectedByProjectileAgents: List<Agent> = when {
             state.boomerangActive -> attackable.filter {
-                it.affectedByBoomerang(level) && it.boomerangHelps(state.frameState.clockActivated)
+                it.affectedByBoomerang(level) && it.boomerangWouldStunOrKill(state.frameState.clockActivated)
             }
             state.wandActive -> attackable.filter { it.affectedByBoomerang(level) }
             // if you can hit it with a boomerang, you can hit it with an arrow

@@ -204,6 +204,6 @@ fun Agent.affectedByBoomerang(level: Int) =
     Monsters.lookup(level)[tile]?.affectedByBoomerang ?: true // most monsters can be boomeranged AND loot
 
 // a boomerang does no damage, so it only kills enemies without hp and freezes the others, which the clock already did
-fun Agent.boomerangHelps(clockActive: Boolean) = !clockActive || hp == 0
+fun Agent.boomerangWouldStunOrKill(clockActive: Boolean) = !clockActive || hp == 0
 
 fun Agent.lootNeeded(state: MapLocationState) = LootKnowledge.neededValuable(state, this)
