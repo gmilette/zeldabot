@@ -68,7 +68,7 @@ object ZeldaPlan {
             whiteSword()
             seg("get fairy before level 1")
             routeTo(39)
-            fairyIfHurt(Dest.Fairy.greenForest, turnOff = 56)
+            fairyIfHurt(Dest.Fairy.greenForest, before = Dest.level(1))
             1 using level1
             2 using level2
             // need the cash to get the candle
@@ -90,15 +90,11 @@ object ZeldaPlan {
 //            1 using level1 // 238, 219 (after)
 
             // collect loot loop
-            detourFrom(86, worthIt = ::shortForRing) {
-                obj(Dest.Secrets.forest10Mid)
-            }
-            detourFrom(101, worthIt = ::shortForRing) {
-                obj(Dest.Secrets.bomb30Start) // 253
-            }
+            detour(Dest.Secrets.forest10Mid, before = Dest.Shop.potionShopWest, worthIt = ::shortForRing)
+            detour(Dest.Secrets.bomb30Start, before = Dest.Shop.potionShopWest, worthIt = ::shortForRing) // 253
             greenPotion()
             ringLevels()
-            refillPotion(Dest.Shop.potionShopWest, turnOff = 101)
+            refillPotion(Dest.Shop.potionShopWest, before = Dest.Secrets.bomb30Start)
             arrowAndHearts()
 
             // doesn't seem necessary
@@ -135,9 +131,10 @@ object ZeldaPlan {
             // more money
             obj(Dest.Shop.candleShopEast) // 199
             "money for shield".seg()
-            detourFrom(91, worthIt = { it.frameState.inventory.numRupees + 100 < MAX_RUPEES }) {
-                obj(Dest.Secrets.forest10Mid91)
-            }
+            detour(
+                Dest.Secrets.forest10Mid91, before = Dest.Secrets.forest100South,
+                worthIt = { it.frameState.inventory.numRupees + 100 < MAX_RUPEES }
+            )
             obj(Dest.Secrets.forest100South) // 239
 //            startHereAtAfterLevel5()
             "get shield".seg()
@@ -253,6 +250,10 @@ object ZeldaPlan {
         }
     }
 
+    private fun PlanBuilder.refillPotion(shop: DestType, before: DestType) {
+        refillPotion(shop, turnOff(shop, before))
+    }
+
     private fun PlanBuilder.refillPotion(shop: DestType, turnOff: MapLoc) {
         add {
             detourFrom(turnOff, worthIt = { !it.frameState.inventory.hasFullPotion }) {
@@ -262,10 +263,8 @@ object ZeldaPlan {
         }
     }
 
-    private fun PlanBuilder.fairyIfHurt(fairy: DestType, turnOff: MapLoc) {
-        detourFrom(turnOff, worthIt = { it.frameState.isHurt }) {
-            obj(fairy)
-        }
+    private fun PlanBuilder.fairyIfHurt(fairy: DestType, before: DestType) {
+        detour(fairy, before, worthIt = { it.frameState.isHurt })
     }
 
     private fun PlanBuilder.greenPotion() {
@@ -304,7 +303,7 @@ object ZeldaPlan {
             // todo: put back in
             fireBurn100()
             enoughForRing
-            fairyIfHurt(Dest.Fairy.brownForest, turnOff = 83)
+            fairyIfHurt(Dest.Fairy.brownForest, before = Dest.Shop.blueRing)
 //            routeTo(98 - 16) // go up so it routes ok
             obj(Dest.Shop.blueRing, position = true)
             // avoid accidentally going back in
@@ -317,7 +316,7 @@ object ZeldaPlan {
             goTo(FramePoint(2.grid, 8.grid))
             // grab this cash now, then get fairy so ready to kill level 3
             obj(Dest.Secrets.bombSecret30SouthWest)
-            fairyIfHurt(Dest.Fairy.brownForest, turnOff = 115)
+            fairyIfHurt(Dest.Fairy.brownForest, before = Dest.level(3))
             killForBombsHere()
 
             3 using level3
@@ -328,7 +327,7 @@ object ZeldaPlan {
 //            routeTo(100)
             // getPotionConditionally()
             // for now just always buy the big potion
-            refillPotion(Dest.Shop.potionShopWest, turnOff = 100)
+            refillPotion(Dest.Shop.potionShopWest, before = Dest.level(4))
             killUntilGetBomb
             // get the potion here if have enough cash
             // possibly only need to refill
@@ -422,7 +421,7 @@ object ZeldaPlan {
 //
         6 using level6
         // maybe switch to boomerang here
-        refillPotion(Dest.Shop.potionShopLevel6, turnOff = 51)
+        refillPotion(Dest.Shop.potionShopLevel6, before = Dest.level(5))
 
         phase("go to level 5")
         5 using level5
@@ -448,7 +447,7 @@ object ZeldaPlan {
         if (endLevel2BoomerangPickup) {
             2 using levelPlan2Boomerang
             seg("pre 8 potion")
-            refillPotion(Dest.Shop.potionShopForest, turnOff = 93)
+            refillPotion(Dest.Shop.potionShopForest, before = Dest.level(8))
         } //7.5, 8
 
         phase("pre 8 harvest")
@@ -475,8 +474,8 @@ object ZeldaPlan {
         whistleTo(level = 3, thenFrom = 93)
         enoughForBait
         obj(Dest.Shop.blueRing, itemLoc = Dest.Shop.ItemLocs.bait, position = true)
-        refillPotion(Dest.Shop.potionShopWest, turnOff = 84)
-        fairyIfHurt(Dest.Fairy.brownForest, turnOff = 83)
+        refillPotion(Dest.Shop.potionShopWest, before = Dest.Fairy.brownForest)
+        fairyIfHurt(Dest.Fairy.brownForest, before = Dest.level(7))
         // prob do before level 7 too
         if (DO_HARVEST) {
             routeNearLevel3ToGetBombs()
@@ -489,7 +488,7 @@ object ZeldaPlan {
         routeTo(82)
         killForBombsHere()
         onlyIf({ !readyForLevel9(it) }) {
-            refillPotion(Dest.Shop.potionShopWest, turnOff = 100)
+            refillPotion(Dest.Shop.potionShopWest, before = Dest.level(9))
             right
             right
             routeTo(56)

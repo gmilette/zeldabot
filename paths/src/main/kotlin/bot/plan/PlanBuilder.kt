@@ -169,6 +169,11 @@ class PlanBuilder(
         return this
     }
 
+    /** leaves the way to [before] at the room closest to [stop], and comes back there */
+    fun detour(stop: DestType, before: DestType, worthIt: (MapLocationState) -> Boolean) {
+        detourFrom(turnOff(stop, before), worthIt) { obj(stop) }
+    }
+
     /** goes back to where it turned off, so the steps after it work with or without the detour */
     fun detourFrom(turnOff: MapLoc, worthIt: (MapLocationState) -> Boolean, steps: PlanBuilder.() -> Unit) {
         routeTo(turnOff)
@@ -177,6 +182,16 @@ class PlanBuilder(
             routeTo(turnOff)
         }
     }
+
+    fun turnOff(stop: DestType, before: DestType): MapLoc {
+        val stopLoc = mapData.findObjective(stop).mapLoc
+        val way = rooms(lastMapLoc, mapData.findObjective(before).mapLoc)
+        // reversed, so of two equally close rooms he decides at the later one
+        return way.reversed().minBy { rooms(it, stopLoc).size + rooms(stopLoc, it).size }
+    }
+
+    private fun rooms(from: MapLoc, to: MapLoc): List<MapLoc> =
+        optimizer.findPath(from, to)?.vertexList?.map { it.mapLoc } ?: error("no way from $from to $to")
 
     /** the steps after it must work from where [steps] end and from where they start */
     fun onlyIf(worthIt: (MapLocationState) -> Boolean, steps: PlanBuilder.() -> Unit) {
