@@ -40,4 +40,4 @@ Planning and experiments
   21. Root clutter: META-INF/, sept.diff, the stale ROUTING_REVIEW.md, and train_move_predictor.py next to a checkpoints/ folder whose RL code only exists on
       the rl branch. A docs/ and a ml/ folder would sort these.
   22. Twenty local branches. Several look merged (october, moreImprovement, routeClean); prune them so the live line is obvious.
-  23. Docs overlap: README.md, howtorun.md, paths/CLAUDE.md and NOTES-ab-testing.md each explain how to run. Make one the source and link from the others.
+  23. Docs overlap: README.md, howtorun.md, paths/CLAUDE.md and testing-in-the-game.md each explain how to run. Make one the source and link from the others.

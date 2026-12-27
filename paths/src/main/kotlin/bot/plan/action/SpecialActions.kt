@@ -4,7 +4,9 @@ import bot.plan.InLocations
 import bot.plan.levels.Level2Plan
 import bot.state.FramePoint
 import bot.state.GamePad
+import bot.state.MapLoc
 import bot.state.MapLocationState
+import bot.state.map.Direction
 import bot.state.map.MapConstants
 import bot.state.map.grid
 import util.d
@@ -60,29 +62,43 @@ fun level3TriggerBombThenDo(action: Action) = Level3SequenceThenDo(
     ), action
 )
 
-class BombThenMove(bombLoc: FramePoint = InLocations.topMiddleBombSpot,
-                   moveTo: MoveTo): WrappedAction(moveTo) {
+class BombRetryTimer(private val limit: Int = 500) {
+    var frames = 0
+        private set
+    private var wasPlacingBomb = true
 
-   private var ct = 0
+    fun shouldRestart(placingBomb: Boolean): Boolean {
+        if (wasPlacingBomb && !placingBomb) frames = 0
+        wasPlacingBomb = placingBomb
+        frames++
+        if (frames <= limit) return false
+        frames = 0
+        wasPlacingBomb = true
+        return true
+    }
+}
+
+class BombThenMove(bombLoc: FramePoint = InLocations.topMiddleBombSpot,
+                   private val moveTo: MoveTo,
+                   wall: Direction? = null): WrappedAction(moveTo) {
+    private val retry = BombRetryTimer()
     // keep doing this until moveTo Succeeds
     val sequence = OrderedActionSequence(
         mutableListOf(
-            Bomb(bombLoc),
+            Bomb(bombLoc, dungeonWall = wall),
             moveTo,
         ), restartWhenDone = true
     )
 
     override fun nextStep(state: MapLocationState): GamePad {
-        ct++
-        if (ct > 500) {
+        if (retry.shouldRestart(placingBomb = sequence.currentAction is Bomb)) {
             sequence.restart()
-            ct = 0
         }
         return sequence.nextStep(state)
     }
 
     override val name: String
-        get() = "Bomb then ${super.name} doing ${sequence.stepName} $ct"
+        get() = "Bomb then ${super.name} doing ${sequence.stepName} ${retry.frames}"
 }
 
 class Level3SequenceThenDo(private val sequence: OrderedActionSequence, action: Action) : WrappedAction(action) {

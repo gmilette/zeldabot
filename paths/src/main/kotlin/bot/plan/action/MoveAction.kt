@@ -115,8 +115,6 @@ class CompleteIfMapChangesTo(private val wrapped: Action, val to: MapLoc) : Acti
         get() = "Until Change Map from $initialMapLoc to $to ${wrapped.name}"
 }
 
-fun completeIfHaveFullBombs(wrapped: Action) = completeIfHaveBombs(wrapped, 8)
-
 fun completeIfHaveEnoughBombs(wrapped: Action) = completeIfHaveBombs(wrapped, 6)
 
 fun completeIfHaveBombs(wrapped: Action, minBombs: Int = 1): Action = CompleteIf(wrapped) {
@@ -152,23 +150,21 @@ class InsideNav(
     private val highCost: List<FramePoint> = emptyList(),
     private val addPushed: Boolean = true, // just always check for it
     private val allowAttack: Boolean = true,
+    private val pushedFrom: FramePoint? = null,
 ) : Action {
     private val routeTo = RouteTo.hardlyReplan(ignoreProjectiles = ignoreProjectiles)
     override fun complete(state: MapLocationState): Boolean =
         state.frameState.link.point == point
 
     override fun nextStep(state: MapLocationState): GamePad {
-        val highCostList = if (addPushed && state.frameState.trigger.hasBeenPushed() && state.frameState.trigger.hasPushBlock()) {
-            highCost + state.frameState.trigger.pushBlockPoint
-        } else {
-            highCost
-        }
+        val movedBlock = if (addPushed) state.frameState.trigger.movedBlock(pushedFrom) else null
         return routeTo.routeTo(state, listOf(point),
             RouteTo.RouteParam(
                 allowAttack = allowAttack,
                 rParam = RouteTo.RoutingParamCommon(
                     forcePassable = makePassable?.let { listOf(makePassable) } ?: emptyList(),
-                    forceHighCost = highCostList)
+                    forceImpassable = listOfNotNull(movedBlock),
+                    forceHighCost = highCost)
             )
         )
     }
@@ -467,8 +463,11 @@ class MoveTo(
 
         return if (!arrived) {
             routeTo.routeTo(state, exits, RouteTo.RouteParam(allowBlock = allowBlocking,
-                allowAttack = allowAttack,
-                overrideMapCell = overrideMapCell)
+                allowAttack = allowAttack && !state.frameState.isInCave,
+                overrideMapCell = overrideMapCell,
+                rParam = RouteTo.RoutingParamCommon(
+                    forceImpassable = listOfNotNull(pushedBlock(state)),
+                    forceHighCost = doorsToAvoid(state)))
             )
         } else {
             movedIn++
@@ -478,6 +477,16 @@ class MoveTo(
 
     override val name: String
         get() = "Move from ${this.fromLoc} to ${this.next.mapLoc}"
+
+    private fun doorsToAvoid(state: MapLocationState): List<FramePoint> =
+        if (state.frameState.isOverworld && !state.frameState.isInCave) {
+            listOfNotNull(state.overworldDoor.inRoom(state.frameState.mapLoc))
+        } else {
+            emptyList()
+        }
+
+    private fun pushedBlock(state: MapLocationState): FramePoint? =
+        if (state.frameState.isLevel) state.frameState.trigger.movedBlock(pushedFrom = null) else null
 
     private fun secretRoomExit(state: MapLocationState): List<FramePoint>? =
         when {

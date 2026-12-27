@@ -2,6 +2,7 @@ package bot.state
 
 import bot.plan.zstar.PassableMap
 import bot.state.MovementPrediction.SwingMotionTable.PrecomputedSwingMotions
+import bot.state.map.MapConstants
 import bot.state.map.pointModifier
 import bot.state.oam.EnemyObjectTypes
 import util.d
@@ -10,6 +11,7 @@ import kotlin.math.roundToInt
 object MovementPrediction {
     const val FRAMES_BEFORE_HIT_WINDOW = 5
     const val FRAMES_FULL_SWING = 14
+    private const val MAX_FRAMES_AHEAD_STUNNED = MapConstants.threeGrid
 
     var DEBUG = false
 
@@ -20,8 +22,24 @@ object MovementPrediction {
         return agent.predictPixels(cycle, FRAMES_BEFORE_HIT_WINDOW)
     }
 
-    fun progress(agents: List<Agent>, progress: Int): List<Agent> =
-        agents.map { progress(it, progress) }
+    /**
+     * where the enemy is while the sword is out, several points if it is too fast for one
+     */
+    fun pointsWhileSwordOut(agent: Agent, cycle: StunCycle): List<FramePoint> {
+        val orbit = agent.orbit
+        if (orbit != null && !cycle.clockActive) {
+            return (FRAMES_BEFORE_HIT_WINDOW until FRAMES_FULL_SWING - 1 step 2).map { orbit.move(agent.point, it) }
+        }
+        val moved = whileSwinging(agent, cycle)
+        return listOf(agent.point.direction?.pointModifier(moved)?.invoke(agent.point) ?: agent.point)
+    }
+
+    fun progress(agents: List<Agent>, progress: Int, clockActive: Boolean = false): List<Agent> =
+        if (clockActive) {
+            agents
+        } else {
+            agents.map { progress(it, progress) }
+        }
 
     fun progressUntilPassable(agent: Agent, progress: Int, passableMap: PassableMap): Agent {
         if (progress == 0) return agent
@@ -47,15 +65,25 @@ object MovementPrediction {
 
     fun progress(agent: Agent, progress: Int): Agent {
         if (progress == 0) return agent
-        val direction = agent.point.direction ?: return agent
-        val movement = movement(agent, progress)
+        agent.orbit?.let { return agent.copy(point = it.move(agent.point, progress), orbit = it.after(progress)) }
+        // link stuns it again before it gets far, so where it would be long after is no guide to where to hit it
+        val frames = if (agent.isStunned) minOf(progress, MAX_FRAMES_AHEAD_STUNNED) else progress
+        val later = agent.copy(stunnedLeft = (agent.stunnedLeft - stunTicks(frames)).coerceAtLeast(0))
+        val direction = agent.point.direction ?: return later
+        val movement = movement(agent, (frames - agent.leastStunFrames()).coerceAtLeast(0))
         val movedPoint = if (agent.state == EnemyState.Projectile) {
             agent.moving.pointModifier(movement)(agent.point)
         } else {
             direction.pointModifier(movement)(agent.point)
         }
-        return agent.copy(point = movedPoint)
+        return later.copy(point = movedPoint)
     }
+
+    // the stun counts down once every 10 frames, rounded up so that it never seems longer than it is
+    private fun stunTicks(frames: Int): Int = (frames + 9) / 10
+
+    /** the game tests no contact between link and a stunned enemy, so it is harmless */
+    fun harmlessFor(agent: Agent, frames: Int): Boolean = agent.leastStunFrames() >= frames
 
     private const val DEFAULT_PX_PER_FRAME = 0.5
 
@@ -74,6 +102,8 @@ object MovementPrediction {
     fun Agent.stunFramesRemaining(timers: StunCycle): Int =
         if (!isStunned) 0
         else timers.stunCycle + (stunnedLeft - 1) * 10
+
+    private fun Agent.leastStunFrames(): Int = stunFramesRemaining(StunCycleDetector.UNKNOWN)
 
     fun Agent.stoppedFrames(timers: StunCycle, frames: Int): Int {
         if (timers.clockActive) return frames

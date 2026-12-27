@@ -4,6 +4,7 @@ import bot.plan.action.Action
 import bot.plan.action.EndAction
 import bot.plan.action.StartHereAction
 import bot.plan.action.StartHereByLocationAction
+import bot.state.MapCoordinates
 import bot.state.MapLoc
 import bot.state.MapLocationState
 import bot.state.map.Objective
@@ -95,6 +96,26 @@ class MasterPlan(val segments: List<PlanSegment> = emptyList()) {
     fun getPlanAfter(phaseName: String, seg: String = ""): MasterPlan {
         val index = segments.indexOfFirst { it.phase == phaseName && (seg.isEmpty() || it.name == seg) }
         return MasterPlan(segments.subList(index, segments.size))
+    }
+
+    fun between(level: Int, from: MapLoc, to: MapLoc): List<Action> {
+        val steps = segments.flatMap { it.plan }
+        var room = MapCoordinates(-1, -1)
+        val rooms = steps.map { step ->
+            if (step.actionLoc >= 0 && step.levelLoc >= 0) {
+                room = MapCoordinates(step.levelLoc, step.actionLoc)
+            }
+            room
+        }
+        val arrivals = rooms.indices.filter { it == 0 || rooms[it - 1] != rooms[it] }
+        val starts = arrivals.filter { rooms[it] == MapCoordinates(level, from) }
+        val end = arrivals.firstOrNull { arrival ->
+            rooms[arrival] == MapCoordinates(level, to) && starts.any { it <= arrival }
+        }
+        requireNotNull(end) { "the plan never goes from $level:$from to $level:$to" }
+        val afterStart = starts.last { it <= end } + 1
+        val leaving = rooms.indices.firstOrNull { it > end && rooms[it] != rooms[end] } ?: steps.size
+        return steps.subList(afterStart, leaving)
     }
 
     fun skipToLocation(mapLoc: MapLoc, level: Int): Action {

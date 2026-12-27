@@ -50,12 +50,13 @@ class RoutePreparation(val params: Param = Param()) {
         state: MapLocationState,
         param: RouteParam = RouteParam(),
         // pass in attack targets
-        attackableSpec: List<Agent> = emptyList()
+        attackableSpec: List<Agent> = emptyList(),
+        isAttacking: Boolean = state.frameState.linkDoingAnAttack()
     ) {
         // Just changed linkDoingAnAttack to be more specific
         // NEED TO TEST THIS
-        canAttack = param.allowAttack && !state.frameState.linkDoingAnAttack() && (param.useB || state.frameState.canUseSword)
-        canLongAttack = param.allowAttack && !state.frameState.linkDoingAnAttack()
+        canAttack = param.allowAttack && !isAttacking && (param.useB || state.frameState.canUseSword)
+        canLongAttack = param.allowAttack && !isAttacking
         attackPossible = params.whatToAvoid != WhatToAvoid.None // && canAttack // Test this comment
 
         // attack with wand as if it is a sword
@@ -82,7 +83,10 @@ class RoutePreparation(val params: Param = Param()) {
         val level = state.frameState.level
 
         val affectedByProjectileAgents: List<Agent> = when {
-            state.boomerangActive || state.wandActive -> attackable.filter { it.affectedByBoomerang(level) }
+            state.boomerangActive -> attackable.filter {
+                it.affectedByBoomerang(level) && it.boomerangWouldStunOrKill(state.frameState.clockActivated)
+            }
+            state.wandActive -> attackable.filter { it.affectedByBoomerang(level) }
             // if you can hit it with a boomerang, you can hit it with an arrow
             state.arrowActive -> attackable.filter { it.arrowKillable(level) || (level != 8 && it.affectedByBoomerang(level)) }
             // bomb? or candle?

@@ -13,11 +13,10 @@ import util.ZRandom
 
 class SwitchToItem(private val inventoryPosition: () -> Int = { Inventory.Selected.candle }) : Action {
 
-    private var pressCountdown = 0
-    private var last: GamePad = GamePad.None
+    private val start = StartPresser()
 
     override fun complete(state: MapLocationState): Boolean =
-        selectedItem(state)// && pressCountdown <= 0
+        selectedItem(state) && state.frameState.inventory.isItemMenuOpen
 
     private fun selectedItem(state: MapLocationState): Boolean =
         state.frameState.inventory.selectedItem == inventoryPosition() // how does this map
@@ -48,6 +47,9 @@ class SwitchToItem(private val inventoryPosition: () -> Int = { Inventory.Select
                     .selectedItem
             } try to select ${inventoryPosition()}"
         }
+        if (!state.frameState.inventory.isItemMenuOpen) {
+            return start.next(press = !state.frameState.inventory.isItemMenuOpenOrOpening)
+        }
         // this is weird, link cannot just keep pressing left for right, it has to
         // press none inbetween sometimes. Whatever this works
         return if (selectedItem(state) || ZRandom.nextBoolean()) {
@@ -69,6 +71,34 @@ class SwitchToItem(private val inventoryPosition: () -> Int = { Inventory.Select
         get() = "SwitchToItem to ${inventoryPosition()}"
 }
 
+/** the game can miss a press, so this presses start again for as long as the menu has not reacted */
+class StartPresser {
+    private var framesWaiting = 0
+
+    fun next(press: Boolean): GamePad {
+        framesWaiting = if (press) framesWaiting + 1 else 0
+        return if (framesWaiting % RETRY_EVERY in 1..HOLD_START) GamePad.Start else GamePad.None
+    }
+
+    private companion object {
+        private const val RETRY_EVERY = 10
+        private const val HOLD_START = 2
+    }
+}
+
+class CloseItemMenu : Action {
+    private val start = StartPresser()
+
+    override fun complete(state: MapLocationState): Boolean =
+        !state.frameState.inventory.isItemMenuOpenOrOpening
+
+    override fun nextStep(state: MapLocationState): GamePad =
+        start.next(press = state.frameState.inventory.isItemMenuOpen)
+
+    override val name: String
+        get() = "CloseItemMenu"
+}
+
 class SwitchToItemConditionally(private val inventoryPosition: () -> Int = { Inventory.Selected.candle }) : Action {
     constructor(inventory: Int) : this({ inventory })
 
@@ -79,10 +109,7 @@ class SwitchToItemConditionally(private val inventoryPosition: () -> Int = { Inv
         OnceAction(HitStartUntilItemScreenChanges()),
         OnceAction(WaitUntilDisplayingInventory()),
         SwitchToItem(inventoryPosition),
-        GoIn(100, GamePad.None),
-        GoIn(2, GamePad.Start),
-        GoIn(20, GamePad.None), // was 10
-        OnceAction(WaitUntilItemMenuClosed()),
+        OnceAction(CloseItemMenu()),
         // sometimes is just skip the killall
         GoIn(10, GamePad.None),
     )
@@ -188,6 +215,33 @@ class WaitForOldWoman : Action {
         get() = "WaitForOldWoman"
 }
 
+open class WaitAtMost(
+    private val frames: Int,
+    private val what: String,
+    private val done: (MapLocationState) -> Boolean
+) : Action {
+    private var waited = 0
+
+    override fun reset() {
+        waited = 0
+    }
+
+    override fun complete(state: MapLocationState): Boolean =
+        done(state) || waited >= frames
+
+    override fun nextStep(state: MapLocationState): GamePad {
+        waited++
+        return GamePad.None
+    }
+
+    override val name: String
+        get() = "Wait until $what $waited of $frames"
+}
+
+class WaitUntilShopIsOpen : WaitAtMost(350, "shop is open", { it.frameState.isShopOpen })
+
+class WaitUntilGrumbleListens : WaitAtMost(200, "grumble listens", { it.frameState.isGrumbleListening })
+
 private val FrameState.hasOldWoman
     get() = enemies.any { it.tile == oldWoman }
 
@@ -199,26 +253,6 @@ class OnceAction(action: Action) : WrappedAction(action) {
         d { "OnceAction complete ${wrapped.name} $completed"}
         return completed
     }
-}
-
-class WaitUntilItemMenuClosed : Action {
-    override fun complete(state: MapLocationState): Boolean {
-        // waiting for it to go to zero i think
-        return !state.frameState.inventory.isItemMenuOpenOrOpening.also {
-            if (!it) {
-                d { " waiting item menu to close current itemMenu = ${state.frameState.inventory.itemMenu} ${state.framesOnScreen}"}
-            } else {
-                d { " it is closed! "}
-            }
-        }
-    }
-
-    override fun nextStep(state: MapLocationState): GamePad {
-        return GamePad.None
-    }
-
-    override val name: String
-        get() = "WaitUntilItemMenuClosed"
 }
 
 class HitStartUntilItemScreenChanges : Action {
@@ -298,33 +332,32 @@ private val FrameState.hasPotion
 
 
 // any time enter shop add this action just in case
-class ShowLetterConditionally : Action {
-    private val switchSequence = mutableListOf(
+class ShowLetterConditionally(
+    steps: List<Action> = listOf(
         GoInConsume(MapConstants.twoGrid, GamePad.MoveUp),
         GoIn(50, GamePad.None),
 //        WaitForPotionOrOldWoman(),
         WaitForOldWoman(),
 //        SwitchToItem(Inventory.Selected.potionletter),
         SwitchToItemConditionally(Inventory.Selected.letter),
-        // the ait until the menu item is closed doesn't work here
-        // so do regular wait
-        GoIn(100, GamePad.None),
         UseItem(),
-        // wait for the lady to display the potions
-        // need these both for some reason
-        GoIn(250, GamePad.None),
-        GoIn(100, GamePad.None),
+        // the lady talks first, then she sells the potions
+        WaitUntilShopIsOpen(),
     )
-
+) : Action {
     private var frameCt = 0
 
-    private val sequence = OrderedActionSequence(switchSequence, restartWhenDone = false)
+    private val sequence = OrderedActionSequence(steps, restartWhenDone = false)
 
     override fun complete(state: MapLocationState): Boolean {
         // if there is a potion in the inventory skip,
         // if there is just a letter then we need to show it I think
-        return (sequence.done) || (state.frameState.inventory.hasPotion)
+        return state.frameState.inventory.hasPotion || isLastStepComplete(state)
     }
+
+    // the sequence is done as soon as its last step starts
+    private fun isLastStepComplete(state: MapLocationState): Boolean =
+        sequence.done && sequence.currentAction?.complete(state) != false
 
     override fun target(): FramePoint {
         return sequence.target()

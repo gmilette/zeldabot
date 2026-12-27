@@ -1,5 +1,6 @@
 package bot.state.map
 
+import bot.plan.zstar.NeighborFinder
 import bot.plan.zstar.ZStar
 import bot.state.*
 import bot.state.map.destination.DestType
@@ -154,6 +155,9 @@ class MapCell(
     var exits = mutableMapOf<Direction, MutableList<FramePoint>>()
     val zstar: ZStar = ZStar(passable, halfPassable, isLevel)
 
+    // not changed by routes, unlike the one zstar uses
+    val walking = NeighborFinder(passable, halfPassable, isLevel)
+
     val exitNames: String
         get() {
             return exits.keys.fold("") { R, t: Direction ->
@@ -192,6 +196,26 @@ class MapCell(
     }
 
     fun firstExit(): List<FramePoint>? = exits.values.firstOrNull()
+
+    /** where link gets out first when he walks from [from], null if he can't get out */
+    fun nearestExit(from: FramePoint): Direction? {
+        val seen = mutableSetOf(from.x to from.y)
+        val open = ArrayDeque(listOf(from))
+        while (open.isNotEmpty()) {
+            val point = open.removeFirst()
+            exitAt(point)?.let { return it }
+            walking.neighbors(point).filterTo(open) { seen.add(it.x to it.y) }
+        }
+        return null
+    }
+
+    private fun exitAt(point: FramePoint): Direction? = when {
+        point.x == 0 -> Direction.Left
+        point.x + MapConstants.oneGrid > MapConstants.MAX_X -> Direction.Right
+        point.y == 0 -> Direction.Up
+        point.y + MapConstants.oneGrid > MapConstants.MAX_Y -> Direction.Down
+        else -> null
+    }?.takeIf { hasExit(it) }
 
     fun allExits(): List<FramePoint> = exits.values.flatten()
 

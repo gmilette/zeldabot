@@ -60,6 +60,8 @@ data class MapLocationState(
     var movedTo: Int = 0,
     var levelTo: Int = 0
 ) {
+    val overworldDoor = OverworldDoor()
+
     init {
         clearHistory()
     }

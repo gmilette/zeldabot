@@ -1,9 +1,76 @@
-# A/B testing the bot on one room
+# Testing the bot in the game
 
-Notes to self. Everything here is about `room_` mode: start from a saved state for one
-room, fight it, record the trial, reset, repeat.
+How to play the same room or stretch of the route many times, compare two versions of the
+bot, and which numbers to trust. Unit tests are separate: `./gradlew test`.
 
-## How to run
+## The short way: two versions side by side
+
+```
+P=.claude/skills/prove-change/scripts/prove.py
+python3 $P build hands-old --without bb9854b
+python3 $P build hands-new
+python3 $P play stretch_7_13_13 hands-old hands-new --trials 20 --seed 1000 -- maxframes=6000
+```
+
+`build` makes a fixed copy of the bot, with a commit taken out or as it is now. `play` starts
+an emulator for each version on port 9998, 9997 or 9996, so the one on 9999 stays free for you.
+Tries without a new step for 5 minutes are stopped and counted as stuck. Versions are kept in
+`botoutput/versions`, the emulators in `botoutput/emulators`; both can be deleted.
+
+The `prove-change` skill describes how to choose and check a test.
+
+## The experiments
+
+| experiment | what is played |
+|---|---|
+| `room_<level>_<room>` | `KillAll` in one room, nothing else |
+| `stretch_<level>_<from>_<to>` | the steps of the real plan from entering the first room to leaving the last. Overworld is level 0 |
+| `level<n>plan` | a whole level |
+| `all` | the whole game, about an hour |
+
+A stretch starts with what Link has in `level<n>plan`, the overworld with the generous items of a
+room trial. If the plan goes that way more than once, the first time is taken. The steps
+and items are printed when it starts.
+
+## Tests that work
+
+Played on December 27, 2026 with the code of that day. Normal is the median number of frames,
+from 3 tries each (20 for the hands), so use it to spot a broken test, not to compare versions.
+
+| what it tests | experiment | normal | good to know |
+|---|---|---|---|
+| level 7 hands | `stretch_7_13_13` | 1,075 | 1 or 2 of 20 tries run out of time at `maxframes=6000`, usually after a grab |
+| Gohma, with the switch to the bow | `stretch_6_44_28` | 872 | |
+| first Patra | `stretch_9_98_97` | 991 | |
+| second Patra | `stretch_9_82_82` | 488 | |
+| level 6 fight, then pushing the block to the stairs | `stretch_6_72_56` | 1,649 | |
+| level 4 fight with the boomerang, cellar, 4:49 | `stretch_4_50_48` | 2,892 | |
+| bait for the Grumble | `stretch_7_56_24` | 1,104 | |
+| whistle, then the fight | `stretch_5_37_36` | 907 | |
+| switching to bombs and bombing a wall | `stretch_8_78_46` | 950 | |
+| in and out of an overworld shop | `stretch_0_100_99` | 1,281 | the letter has already been shown, so that part is not covered |
+
+The step that bombs a wall or opens a door belongs to the next room: `stretch_1_83_83` ends
+before the bomb.
+
+## Traps
+
+Each of these spoiled a test at least once.
+
+| trap | what to do |
+|---|---|
+| The stretch was the wrong one: the same room number exists in several levels, and the plan visits some rooms twice | read the printed steps before the real run |
+| Link lacked the item, or had not selected it, so he never did what the test was about | look for the action in the step file of the first try |
+| A save taken in the middle of something, such as while the item menu opens | play one try and look at the first steps |
+| Lowering Link's hearts for a test counts as damage | set them with `hearts=`, and compare damage only after the setup |
+| The frame counter starts again in every try, so joining two logs by frame mixes tries | join by try and frame |
+| A missing save opens a "File not found" window and the emulator waits forever | `play` gives up after 2 minutes without a first step |
+| After the last try the bot stands still until it is stopped | don't count frames after `batch done` |
+| Results are stored by name, so a reused name mixes two versions | `build` refuses a name that has results |
+| One whole game differs from the next by 5,000 to 10,000 frames by chance | never call one game a speedup |
+| A game test passes although the code is never reached | the old version has to show the problem first |
+
+## The long way: one version at a time
 
 Everything runs from the `paths/` directory. **This matters** — `DirectoryConstants`
 uses paths relative to the working directory (`../../botoutput/`), so running from
@@ -34,7 +101,10 @@ cd /Users/gregm/dev/zelda/zeldabot/paths
 | `hearts=<n>` | heart containers Link starts each trial with, e.g. `hearts=16`. Omit to use whatever the save state has |
 | `shield` | bare flag: give Link the magic shield |
 | `seed=<n>` | seeds the bot's RNG per trial (see below) |
-| `maxframes=<n>` | frame budget per trial, default 18000 (5 minutes of game time at 60fps). Exceeding it ends the trial as `timeout` |
+| `boom=<b>` | boomerang: `none`, `wood` or `magic` |
+| `port=<n>` | the emulator's port, default 9999 |
+| `analysis` | bare flag: write the decision logs to `botoutput/timing` |
+| `maxframes=<n>` | for `room_` and `stretch_`: frame budget per trial, default 18000 (5 minutes of game time at 60fps). Exceeding it ends the trial as `timeout` |
 | `noui` | no Compose window |
 
 The batch stops on its own and prints `=== batch done: N trials ... ===`.
@@ -58,6 +128,19 @@ the trials it loaded. A positional third argument points at a different input fi
 
 To compare a whole level, add `experiment=level7plan`. Level plans all share the start `-1_-1`, so
 `room=` can't tell them apart, and mixing them gives a warning. `experiment=a,b` keeps several.
+
+How to read it:
+
+- Speed is the **Elapsed frames** row. **Decision frames** leaves out scrolling; if only one of
+  the two moved, the change shifted time into or out of screen transitions.
+- There are two confidence intervals with their own "sensitivity" lines. The first is damage per
+  1,000 frames, the second is elapsed frames.
+- "YES" means p < 0.01, stricter than usual because the table tests several metrics. With 5 or
+  fewer trials per arm, no metric can reach it.
+- Warnings about mixed experiments, builds or configs mean the test is invalid. A loadout warning
+  is harmless when only the starting hearts differ slightly, because Link can be hit before
+  recording starts.
+- Stuck tries leave no row, so they are missing here. Add them to the failures yourself.
 
 For ad-hoc questions, `jq` reads the JSONL directly:
 
@@ -175,5 +258,5 @@ trusting the A-vs-B gap. That is also the pipeline self-test.
   branches.
 - `logCompletedStep` now appends incrementally instead of rewriting the whole file per
   action, but old CSVs in `zexperiment/` still use the old column names.
-- `maxframes=` is only read on the `room_` launch branch. Passing it with a named
-  experiment like `level8` is accepted and then ignored.
+- `maxframes=` is only read for `room_` and `stretch_`. Passing it with a named experiment
+  like `level8plan` is accepted and then ignored.

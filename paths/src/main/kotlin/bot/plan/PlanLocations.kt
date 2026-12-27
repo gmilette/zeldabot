@@ -76,7 +76,11 @@ object InLocations {
             FramePoint(),
             PushDirection(horizontal = false, vertical = false),
             position = FramePoint()
-        )
+        );
+
+        // these guess where the block went, but it can go either way and InsideNav uses its real position
+        val highCostAfterPush: List<FramePoint>
+            get() = if (dir.horizontal && !dir.vertical) emptyList() else highCost
     }
 
     object Overworld {

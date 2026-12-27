@@ -58,7 +58,6 @@ object Level4Plan {
             // move even more because I saw
             // link go backwards accidently
             goIn(GamePad.MoveRight, 20)
-            switchToBoomerang
             kill
             seg("push near")
             pushActionThenGoRight(InLocations.Push.moveLeftOfTwo)

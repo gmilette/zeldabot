@@ -5,6 +5,7 @@ import bot.state.EnemyState
 import bot.state.FramePoint
 import bot.state.StunCycle
 import bot.state.toRect
+import bot.state.map.Direction
 import bot.state.map.MovingDirection
 import bot.state.oam.EnemyObjectTypes
 import io.kotest.matchers.shouldBe
@@ -85,5 +86,14 @@ class AttackActionBlockDeciderTest {
     @Test
     fun `stunned enemy moving toward link is still a threat`() {
         isThreat(enemy(84, 100, MovingDirection.Right, stunnedLeft = 5)) shouldBe true
+    }
+
+    @Test
+    fun `an enemy facing link is safe to attack only while it stays stunned for the whole swing`() {
+        val vire = Agent(point = FramePoint(192, 51, Direction.Down), dir = Direction.Down, state = EnemyState.Alive, type = 0x12)
+        val below = FramePoint(192, 67)
+        AttackActionBlockDecider.safeToAttack(below, listOf(vire)) shouldBe false
+        AttackActionBlockDecider.safeToAttack(below, listOf(vire.copy(stunnedLeft = 8))) shouldBe true
+        AttackActionBlockDecider.safeToAttack(below, listOf(vire.copy(stunnedLeft = 1))) shouldBe false
     }
 }

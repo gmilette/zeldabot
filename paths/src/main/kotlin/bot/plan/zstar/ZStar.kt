@@ -5,6 +5,7 @@ import bot.plan.action.*
 import bot.plan.zstar.route.BreadthFirstSearch
 import bot.state.*
 import bot.state.map.Direction
+import bot.state.oam.EnemyObjectTypes
 import util.CostMap
 import util.JsonFile
 import util.Map2d
@@ -93,7 +94,16 @@ class ZStar(
         val enemies: List<FramePoint> = emptyList(),
         val isGoal: (FramePoint, Boolean, Int) -> Boolean = { _, _, _ -> false },
         val rParam: RouteTo.RoutingParamCommon = RouteTo.RoutingParamCommon(),
-    )
+    ) {
+        // bubbles and shots are in the list of enemies to avoid, but there is no reason to walk up to one
+        fun pointsToApproach(): List<FramePoint> =
+            enemies.filter { it.agent?.isWorthApproaching() ?: true }
+                .ifEmpty { targets.filterNot { it.isZero } }
+                .ifEmpty { enemies }
+
+        private fun Agent.isWorthApproaching(): Boolean =
+            state == EnemyState.Alive || (damaged && type !in EnemyObjectTypes.bubbles)
+    }
 
     private fun sum(): Int {
         var sum = 0
@@ -221,7 +231,7 @@ class ZStar(
             return emptyList()
         }
         val route = RouteTimings.time(RouteTimings.SEARCH) {
-            search.breadthFirstSearch(param.start, targets = param.enemies)
+            search.breadthFirstSearch(param.start, targets = param.pointsToApproach())
         }.firstOrNull() ?: emptyList()
         d { " Route with bfs is ${route}"}
         return route

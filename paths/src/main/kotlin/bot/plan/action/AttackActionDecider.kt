@@ -11,6 +11,9 @@ object AttackActionDecider {
     private const val dodgeBuffer = 3
     var DEBUG = false
 
+    // the game compares the middle of the sword and of the enemy, which is 4 pixels further left in a narrow one
+    private const val HALF_WIDTH_SHIFT = 4
+
     private val longExtra = MapConstants.swordGridPlusOne
     // if link is half way into a grid, can he swing and hit the target
     private val shortExtra = MapConstants.swordGrid
@@ -204,12 +207,11 @@ object AttackActionDecider {
         val enemiesClose = enemies
             .filter { link.distTo(it.point) < MapConstants.sixGrid }
             .sortedBy { it.point.distTo(link) }
-            .map {
-                // stun cycle must be progressed
-                val distanceMovedWhileSwinging = MovementPrediction.whileSwinging(it, stunCycle)
-                //DISTANCE_MOVED_WHILE_SWINGING
-                it.point.direction?.pointModifier(distanceMovedWhileSwinging)(it.point) ?: it.point
-            } // move the enemies by approximately 2 in their current direction
+            .flatMap { enemy ->
+                // move the enemies by as much as they do until the sword is out
+                val points = MovementPrediction.pointsWhileSwordOut(enemy, stunCycle)
+                if (enemy.isHalfWidth) points.map { it.withX(it.x - HALF_WIDTH_SHIFT) } else points
+            }
             .map { if (smallTarget) it.toCenteredRect() else it.toRect16() }
 
         logDebugInfo(enemiesClose, swords, enemies.points, link, from, smallTarget)
@@ -355,8 +357,9 @@ object AttackActionDecider {
             link.justDown6.justRightEnd,
             link.justDownLast6.justRightEnd.withX(link.x + farSize)
         )
+        // the sword that points up is held to the left, so it reaches less far to the right
         val upAttack = Geom.Rectangle(
-            link.justRight6.withY(link.y - nearSize), link.justRightLast6
+            FramePoint(link.x + 2, link.y - nearSize), link.justRightLast6.withX(link.x + 8)
         )
         val downAttack = Geom.Rectangle(
             link.justRight6.justLeftDown,

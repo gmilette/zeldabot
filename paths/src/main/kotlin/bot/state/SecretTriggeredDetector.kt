@@ -1,6 +1,9 @@
 package bot.state
 
 import bot.state.SecretTriggeredDetector.SecretTrigger.entries
+import bot.state.map.Direction
+import bot.state.map.MapConstants
+import bot.state.map.pointModifier
 import nintaco.api.API
 import util.d
 
@@ -8,11 +11,20 @@ class SecretTriggeredDetector(private val api: API, private val mapLoc: MapLoc) 
     val pushBlockTypeValue = 0x68
 
     /**
-     * gets updated with its current position after pushing
+     * gets updated with its current position while pushing, but once the stairs appear
+     * the game reuses it for the position of the stairs
      */
     val pushBlockPoint by lazy {
-        FramePoint(api.readCPU(Addresses.pushBlockX), api.readCPU(Addresses.pushBlockY))
+        blockPointFromRam(api.readCPU(Addresses.pushBlockX), api.readCPU(Addresses.pushBlockY))
     }
+    private val pushBlockDir by lazy { Direction.fromBitmask(api.readCPU(Addresses.pushBlockDir)) }
+
+    fun movedBlock(pushedFrom: FramePoint?): FramePoint? = when {
+        !hasBeenPushed() -> null
+        blockPushed == STAIRS_SHOWN -> pushedFrom?.let { afterPush(it, pushBlockDir) }
+        else -> pushBlockPoint
+    }
+
     val pushBlockType by lazy { api.readCPU(Addresses.More.pushBlockType) and 0xFF }
     fun hasPushBlock() = pushBlockType == pushBlockTypeValue
 
@@ -113,5 +125,18 @@ class SecretTriggeredDetector(private val api: API, private val mapLoc: MapLoc) 
         val worldFlagsAddr   = worldFlagsAddrLo or (worldFlagsAddrHi shl 8)
         val roomFlags        = api.readCPU(worldFlagsAddr + mapLoc) and 0xFF
         return (roomFlags and 0x80) != 0
+    }
+
+    companion object {
+        // the game lines a block up with Link's y + 3
+        private const val BLOCK_BELOW_LINK = 3
+
+        private const val STAIRS_SHOWN = 2
+
+        fun afterPush(from: FramePoint, dir: Direction): FramePoint =
+            dir.pointModifier(MapConstants.oneGrid)(from)
+
+        fun blockPointFromRam(x: Int, y: Int): FramePoint =
+            FramePoint(x, y - MapConstants.yAdjust - BLOCK_BELOW_LINK)
     }
 }

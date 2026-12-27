@@ -20,12 +20,13 @@ If that is empty and the conversation doesn't say what to build, ask.
 There are several routing and combat paths, and some are dead or used only in certain modes. Trace from the caller to the code you plan to change before editing it.
 
 - For anything about enemy behaviour, hits, blocking or RAM addresses, grep the disassembly at `/Users/gregm/dev/zelda/zelda1-disassembly`. Don't guess.
-- Search for an existing helper, action or decider to extend before writing a new one.
+- Read `paths/CLAUDE.md` now. Its reuse rule decides where the change goes: start from the closest existing action, helper or decider.
 
 For a small change, go straight to step 3. If it touches several subsystems or has real design alternatives, give a short plan with a recommendation and wait for approval.
 
 ## 3. Implement
 
+- Follow the code rules in `paths/CLAUDE.md`, and check the diff against them before you report.
 - Make the smallest change that delivers the behaviour. Leave unrelated cleanup out and mention it at the end.
 - Put decision logic in pure functions over state (`FramePoint`, `Agent`, `MapLocationState`) so it can be tested without the emulator.
 - Call `api.readCPU()` only within the `renderFinished()` frame callback. Each read is a socket round trip, so avoid adding many per frame.
@@ -46,10 +47,12 @@ If the full run has failures, find out whether they predate the change before re
 
 ## 5. Check it in the game
 
-Unit tests don't show that Link behaves better. This step needs Nintaco running with its program server on port 9999. If it isn't, give the user the command and say the change is untested in the game.
+Unit tests don't show that Link behaves better.
 
-- **See it work:** `./gradlew run --args="room_<level>_<mapLoc> dev label=<name> trials=3"`, run from `paths/`.
-- **Combat or routing changes that could cost health or time:** offer an A/B run. Use the same room, seed and trial count for both arms, about 30 trials each, with the baseline arm run on the code before the change. Compare with `./gradlew analyzeAb -Pargs="armA armB"`. `NOTES-ab-testing.md` has the arguments and which fields to trust. At n=30, differences under roughly a third are noise.
+- **See it work:** play 2 or 3 tries of the room or stretch it is about, with the script of the `prove-change` skill. It starts its own emulator, so the user's stays free.
+- **Combat or routing changes that could cost health or time:** offer a full comparison with `prove-change`.
+
+If the game can't be run, say the change is untested in the game.
 
 ## 6. Wrap up
 

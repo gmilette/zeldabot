@@ -15,6 +15,9 @@ class DirectionByMemoryLinkProjectileLookup(private val api: API) {
     val boomerang by lazy { linkProjectileAt(Addresses.LinkProjectileAddr.Index.boomerang) }
     val arrow by lazy { linkProjectileAt(Addresses.LinkProjectileAddr.Index.arrow) }
     val beam by lazy { linkProjectileAt(Addresses.LinkProjectileAddr.Index.beam) }
+    val bombs by lazy {
+        listOf(Addresses.LinkProjectileAddr.Index.bomb, Addresses.LinkProjectileAddr.Index.bomb2).map { linkProjectileAt(it) }
+    }
 
     fun matchesLinkProjectile(other: FramePoint): Boolean =
         boomerang.active(other) || arrow.active(other) || beam.active(other)

@@ -101,6 +101,23 @@ class PlanRunner(private val makePlan: PlanMaker,
         }
     }
 
+    // stretch_<lvl>_<from>_<to>[_<sword>[_<ring>]] - the steps of the real plan from one room to another
+    private val stretchToTry: Experiment by lazy {
+        val spec = experiment.removePrefix("stretch_").split("_")
+        val stretch = experiments.stretch(level = spec[0].toInt(), from = spec[1].toInt(), to = spec[2].toInt())
+        stretch.copy(
+            sword = spec.getOrNull(3)?.let { swordFor(it) } ?: stretch.sword,
+            ring = spec.getOrNull(4)?.let { ringFor(it) } ?: stretch.ring,
+            hearts = ZeldaBot.startHearts ?: stretch.hearts,
+            shield = ZeldaBot.startShield || stretch.shield,
+            boomerang = ZeldaBot.startBoomerang?.let { boomerangFor(it) } ?: stretch.boomerang,
+            maxFramesPerTrial = ZeldaBot.maxTrialFrames ?: Experiments.DEFAULT_TRIAL_FRAME_BUDGET
+        ).also {
+            println("=== ${it.name} starts with ${it.signature}, steps:")
+            print(it.plan().toStringAll())
+        }
+    }
+
     private fun String.toDir() = when(this) {
         "u" -> Up
         "d" -> Down
@@ -116,6 +133,8 @@ class PlanRunner(private val makePlan: PlanMaker,
             // rotate rather than run each room to exhaustion, so drift over a long batch
             // lands on every room equally instead of only the last one
             runIt(load = true, ex = roomsToTrial[runCt % roomsToTrial.size])
+        } else if (exp.startsWith("stretch_")) {
+            runIt(load = true, ex = stretchToTry)
         } else if (exp.contains("run")) {
             runHere()
         } else if (exp.contains("_") || exp.contains(",")) {
