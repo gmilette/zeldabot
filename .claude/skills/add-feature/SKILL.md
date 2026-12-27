@@ -47,10 +47,12 @@ If the full run has failures, find out whether they predate the change before re
 
 ## 5. Check it in the game
 
-Unit tests don't show that Link behaves better. This step needs Nintaco running with its program server on port 9999. If it isn't, give the user the command and say the change is untested in the game.
+Unit tests don't show that Link behaves better.
 
-- **See it work:** `./gradlew run --args="room_<level>_<mapLoc> dev label=<name> trials=3"`, run from `paths/`.
-- **Combat or routing changes that could cost health or time:** offer an A/B run. Use the same room, seed and trial count for both arms, about 30 trials each, with the baseline arm run on the code before the change. Compare with `./gradlew analyzeAb -Pargs="armA armB"`. `NOTES-ab-testing.md` has the arguments and which fields to trust. At n=30, differences under roughly a third are noise.
+- **See it work:** play 2 or 3 tries of the room or stretch it is about, with the script of the `prove-change` skill. It starts its own emulator, so the user's stays free.
+- **Combat or routing changes that could cost health or time:** offer a full comparison with `prove-change`.
+
+If the game can't be run, say the change is untested in the game.
 
 ## 6. Wrap up
 

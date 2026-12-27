@@ -46,6 +46,10 @@ fun main(vararg args: String) = application {
     ZeldaBot.startHearts = args.argValue("hearts")?.toIntOrNull()
     ZeldaBot.startShield = args.contains("shield")
     ZeldaBot.startBoomerang = args.argValue("boom")
+    ZeldaBot.analysisLogs = args.contains("analysis")
+    args.argValue("port")?.toIntOrNull()?.let {
+        ZeldaBot.port = it
+    }
     ZeldaBot.runId = args.argValue("run")
         ?: SimpleDateFormat("yyyyMMdd_HHmmss").format(Date())
     args.argValue("seed")?.toLongOrNull()?.let {

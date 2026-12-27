@@ -120,40 +120,15 @@ Compare any failure in the full run with the unchanged code, and fix the ones yo
 
 ## 4. Prove it in the game
 
-Compare a baseline arm (code before the change) with a changed arm: same experiment, trials and seed. Run the baseline before you compile the change. Put the commit in the label, because the harness can't read the git sha inside a worktree: `base-1a2b3c4`, `rhino-1a2b3c4`.
+Follow the `prove-change` skill (`.claude/skills/prove-change/SKILL.md`): it picks the experiment, builds the code with and without the change, checks the test and plays both. Use the metric and rooms you wrote down in step 2. Put the improvement in the version names, such as `rhino-old` and `rhino-new`.
 
-| change affects | test | rough time per arm |
-|---|---|---|
-| fighting in one room | `room_<level>_<mapLoc>`, 30 trials | 10 min for a 1,000-frame room |
-| shared combat, prediction or routing | that room test on 2 or 3 rooms with different enemies, plus one level | 30 min or more |
-| a boss, item use, or moving between rooms | that level's plan, 10 trials | 5 min per 20,000-frame trial |
-| the overworld or the order of the route | one `all` run of the changed code, compared with recorded runs over the same stretch of the route; no new baseline | up to an hour |
-| something every step goes through, such as `StayInCurrentMapCell`, `MoveTo` or `PlanRunner` | the test above that fits, plus one `all` run that has to finish before you commit | up to an hour more |
-
-A `room_` trial only runs `KillAll`, so it can't show an effect on routes, bosses or items. Its default loadout is also generous, so set the sword, ring, `hearts=`, `shield` and `boom=` to what Link has at that point in the real run.
-
-```
-./gradlew analyzeAb -Pargs="base-1a2b3c4 rhino-1a2b3c4 room=8_62"
-```
-
-For a level plan, use `experiment=level7plan` instead of `room=`. Put the level in the label as well (`base-1a2b3c4-L7`), so the arms of different levels stay apart.
-
-How to read the output:
-
-- Speed is the **Elapsed frames** row. **Decision frames** leaves out scrolling; if only one of the two moved, the change shifted time into or out of screen transitions.
-- There are two confidence intervals with their own "sensitivity" lines. The first is damage per 1,000 frames, the second is elapsed frames.
-- "YES" means p < 0.01, stricter than usual because the table tests several metrics. With 5 or fewer trials per arm, no metric can reach it.
-- Warnings about mixed experiments, builds or configs mean the test is invalid: fix the cause and rerun it. A loadout warning is harmless when only the starting hearts (the last value) differ slightly, because Link can be hit before recording starts.
-
-`/Users/gregm/dev/zelda/zeldabot/NOTES-ab-testing.md` says which fields to trust.
-
-If the change has several parts, add an arm without each large one and drop the parts that don't help. In the level 7 hands room this showed that the separate fighting code wasn't needed, but avoiding the bombed hole was.
+If the change has several parts, add a version without each large one and drop the parts that don't help. In the level 7 hands room this showed that the separate fighting code wasn't needed, but avoiding the bombed hole was.
 
 **Keep the change if** the unit tests pass, deaths, timeouts and stalls did not go up, cheat rows in `botoutput/zlog` did not go up, and one of these holds:
 
 - **Faster:** the metric chosen in step 2 improved with p < 0.01, the bar `analyzeAb` uses.
 - **Failure fixed:** a death or stall seen repeatedly in the baseline no longer happens over at least as many tries (test it with the room or level run, not repeated `all` runs), and the logs show the new behaviour is the reason.
-- **Mechanism shown:** the effect is too small for the trial count to detect (30 per arm only finds changes of about 40%, at the usual spread), but a direct count of the wasted behaviour clearly fell and frames did not get worse. Log it as "speed not proven".
+- **Mechanism shown:** the effect is too small for the trial count to detect (30 per version only finds changes of about 40%, at the usual spread), but a direct count of the wasted behaviour clearly fell and frames did not get worse. Log it as "speed not proven".
 
 A single `all` run can't prove a speedup. If that is the only test available and the run shows the intended behaviour with no new failure, log the change as "speed not proven".
 
@@ -170,7 +145,7 @@ Add an entry to `/Users/gregm/dev/zelda/zeldabot/improvements-made.md`, creating
 - Why picked: <candidate table with scores>
 - Closest existing mechanism: <what it is, how the adapted version did, why a new one was needed if it was>
 - Change: <file:line and what it does>
-- Result: <baseline vs changed: frames, clear/death/timeout rates, n, p; arm labels>
+- Result: <old vs new: frames, clear/death/timeout rates, n, p; version names>
 - Tokens: <output of tokens_used.py>
 - Follow-ups:
 ```
@@ -196,30 +171,6 @@ The report gives a table of improvements (frames before and after, how proven, t
 
 ## Running the bot
 
-**Check the port first**, before every run:
+`prove-change` has the commands. It starts its own emulators and never touches port 9999, which is the user's. Never connect a bot there, since that would load a save state into their game, and never stop a process you didn't start.
 
-```
-lsof -nP -iTCP:9999
-```
-
-- **`LISTEN` and `ESTABLISHED`:** a bot is already running. If you didn't start it, it's the user's. Never connect a second bot, since it would load a save state into their game, and never kill their processes. Do work that doesn't need the game and check again later.
-- **`LISTEN` only:** the emulator is free. Use it.
-- **Nothing:** start the emulator in the background. This patched build opens the program server by itself when given a ROM. The working directory matters, because save states are found relative to it.
-
-```
-cd /Users/gregm/dev/zelda/Nintaco_bin_2020-05-01 && java -jar ../Nintaco_src_2020-05-01/dist/Nintaco.jar ../zelda.nes
-```
-
-Then start the bot in the background, from the worktree's `paths/`:
-
-```
-./gradlew run --args="level7plan dev label=base-1a2b3c4-L7 trials=10 seed=1000"
-./gradlew run --args="room_8_62_m_b dev label=base-1a2b3c4 trials=30 seed=1000 hearts=12 shield"
-```
-
-- `dev` is required, or nothing is recorded. `<level>_<mapLoc>` without `room_` records no results, so use it only to watch.
-- The bot prints `=== batch done` but does not exit. Wait for that line, then stop the bot process you started.
-- `maxframes=` works only for `room_` runs. A stuck level run never ends, so watch it: if its step CSV in `botoutput/zexperiment` gets no new row for 5 minutes, or the trial passes 3 times the usual time, stop it and count it as a stall. `analyzeAb` can't see stalls, so add them to the failures yourself.
-- Don't compile in the worktree while a run is using it.
-
-If you can't run the bot, finish and commit at most one change, marked "untested in game". Then stop and give the user the exact commands for both arms, including the commit each one needs.
+If you can't run the bot, finish and commit at most one change, marked "untested in game". Then stop and give the user the exact commands, including the commit they need.

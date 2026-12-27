@@ -195,6 +195,17 @@ class Experiments(private val masterPlan: PlanMaker) {
         ).associateBy { it.name }
     }
 
+    fun stretch(level: Int, from: MapLoc, to: MapLoc): Experiment {
+        val loadout = evaluation["level${level}plan"] ?: roomTrial(level, from, fromDirection = null)
+        return loadout.copy(
+            name = "stretch_${level}_${from}_${to}",
+            startSave = "mapstate/mapstate_${level}_${from}.save",
+            plan = { masterPlanWith(StartAtAction(from, level), *masterPlan().between(level, from, to).toTypedArray()) },
+            level = level,
+            startMapLoc = from
+        )
+    }
+
     private fun masterPlanWith(vararg action: Action): MasterPlan {
         val segment = PlanSegment("phase", "set", action.toList())
         return MasterPlan(listOf(segment))

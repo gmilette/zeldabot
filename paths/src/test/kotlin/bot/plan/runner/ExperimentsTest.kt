@@ -3,7 +3,9 @@ package bot.plan.runner
 import bot.plan.Phases
 import bot.plan.ZeldaPlan
 import bot.plan.action.EndAction
+import bot.plan.action.StartAtAction
 import bot.state.map.Hyrule
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.Test
@@ -43,6 +45,35 @@ class ExperimentsTest {
     @Test
     fun `level 9 ends at the ending instead of trying to leave the level`() {
         planFor("level9plan").segments.last().plan.last().shouldBeInstanceOf<EndAction>()
+    }
+
+    private fun stretchSteps(level: Int, from: Int, to: Int) =
+        experiments.stretch(level, from, to).plan().segments.single().plan
+
+    @Test
+    fun `a stretch goes from the first room to the end of the last one`() {
+        val steps = stretchSteps(9, from = 98, to = 97)
+        steps.first().shouldBeInstanceOf<StartAtAction>()
+        steps.filter { it.levelLoc == 9 }.map { it.actionLoc }.distinct() shouldBe listOf(97)
+        steps.any { it.name.contains("KILL ALL") } shouldBe true
+    }
+
+    @Test
+    fun `a stretch in one room holds the steps of that room only`() {
+        stretchSteps(7, from = 13, to = 13).drop(1).filter { it.levelLoc == 7 && it.actionLoc !in setOf(-1, 13) } shouldBe emptyList()
+    }
+
+    @Test
+    fun `rooms of the same number in another level do not count`() {
+        stretchSteps(9, from = 98, to = 97).none { it.levelLoc == 0 } shouldBe true
+        shouldThrow<IllegalArgumentException> { stretchSteps(9, from = 98, to = 121) }
+    }
+
+    @Test
+    fun `a stretch starts with what link has in that level`() {
+        val stretch = experiments.stretch(9, 98, 97)
+        stretch.signature shouldBe experiments.evaluation.getValue("level9plan").signature
+        stretch.startSave shouldBe "mapstate/mapstate_9_98.save"
     }
 
     @Test

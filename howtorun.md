@@ -27,8 +27,11 @@ cd paths
 
 * `<experiment>` is the first argument: an experiment name from `Experiments.kt`
   (`level1`, `all`, `level8`, …), `<level>_<mapLoc>` to start mid-plan at a screen, or
-  `room_<level>_<mapLoc>` to repeat one room as a trial.
+  `room_<level>_<mapLoc>` to repeat one room as a trial, or `stretch_<level>_<from>_<to>` to
+  repeat the plan from one room to another.
 * `dev` enables CSV/log output under `../../botoutput/`. Without it nothing is written.
 * `noui` skips the Compose window.
 
-For repeated trials and A/B comparison see [NOTES-ab-testing.md](NOTES-ab-testing.md).
+* `port=<n>` connects to an emulator on another port than 9999.
+
+For repeated trials and comparing two versions see [testing-in-the-game.md](testing-in-the-game.md).

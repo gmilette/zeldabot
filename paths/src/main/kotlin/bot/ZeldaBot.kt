@@ -277,10 +277,11 @@ class ZeldaBot(private val monitor: ZeldaMonitor) {
         var runId: String = ""
         var startBoomerang: String? = null
         var fast: Boolean = true
+        var port: Int = 9999
 
         @JvmStatic
         fun startIt(monitor: ZeldaMonitor): ZeldaBot {
-            ApiSource.initRemoteAPI("localhost", 9999)
+            ApiSource.initRemoteAPI("localhost", port)
             val bot = ZeldaBot(monitor)
             bot.launch()
             return bot
