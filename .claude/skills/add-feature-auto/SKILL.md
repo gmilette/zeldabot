@@ -35,7 +35,7 @@ Don't ask questions during the loop. Take the sensible default and write it in t
   - If it already exists, look at its status and log. Continue it if the user's branch has not moved on; otherwise start a new `auto/` branch from the user's branch there. Never discard uncommitted work you find.
 - **Never write to memory.** Read `MEMORY.md` and the memory files for tasks and background, but don't edit, add or delete any of them. Record everything in the improvements log.
 - **Commit each kept improvement** on that `auto/` branch, one commit each, with a short lowercase subject. Don't push, merge, or touch other branches.
-- This skill's files, `NOTES-ab-testing.md` and the log are untracked, so read them from the main checkout by absolute path.
+- The improvements log is untracked and exists only in the main checkout, so read and write it there by absolute path.
 
 ## 1. Measure
 
@@ -60,7 +60,7 @@ How to read it:
 - `inside level N` is the time until Link leaves the level or the game ends. Use it for level speed, because several plans keep walking the overworld afterwards. `level finished` marks `level3plan` and `level9plan` runs from before December 23, 2026: they finished but have no result row, so `analyzeAb` can't use them.
 - `slow` only shows variance. A room that is slow every time has a small `slow`, so also look at the largest `median` values for detours and waits that never vary.
 - Use the runs already recorded before making new ones. If a level has fewer than 3 recent runs, collect them only when a candidate depends on that level. A level with no data is unknown, not fine.
-- **Limit full runs.** An `all` run takes about an hour. Do one at a time, only when recorded runs can't answer the question, and at most 3 in a session, counting both measuring and proving. Stop a run once it has shown what you needed, such as where it gets stuck.
+- **Don't wait on full runs.** An `all` run takes about an hour. Do one at a time, only when recorded runs can't answer the question, and keep working on something else meanwhile. Stop a run once it has shown what you needed, such as where it gets stuck.
 
 ## 2. Pick one improvement
 
@@ -92,16 +92,16 @@ Before coding, write the pick in the log: the candidate table with scores, why t
 
 ## 3. Build
 
+- Read `paths/CLAUDE.md` in the worktree first and follow its code rules. It may not be loaded by itself there.
+- **Adapt before you build.** Name the existing mechanism closest to the job, such as `KillAll` for a fight or `StayInCurrentMapCell` for getting back to a room. Build an adapted version of it first and test that. Write a new algorithm only if the adapted one falls short, and then prove the new one against the adapted one, not just against the old code.
 - Read the matching memory file. It may hold a diagnosis, a rejected approach or a dependency. Check that the code it names still exists.
 - Trace from the caller to the code you will change. There are several routing and combat paths and some are dead; for combat, check `killRouting` in `KillAll.kt`.
 - For enemy behaviour, hits, blocking or RAM addresses, grep `/Users/gregm/dev/zelda/zelda1-disassembly`. Don't guess.
-- Extend an existing helper, action or decider before writing a new one.
 - Make the smallest change that delivers the behaviour, and only one improvement at a time, or the measurement can't say which one worked.
 - Put decision logic in pure functions over state (`FramePoint`, `Agent`, `MapLocationState`) so it can be tested without the emulator.
 - Call `api.readCPU()` only within the `renderFinished()` callback. Each read is a socket round trip, so avoid adding many per frame.
 - Watch for state that outlives its use: file-level or shared `Action` and criteria objects carry counters across rooms and trials.
 - Put diagnostic logging in `util.log`, gated by `AnalysisLogs.enabled`.
-- Don't add code comments, except for a constraint the code can't show.
 
 Add unit tests under `paths/src/test/kotlin`, in the package of the code under test (JUnit 4 `@Test`, kotest `shouldBe`, backticked names). Cover the new behaviour and the nearest case that must not change. From the worktree's `paths/`:
 
@@ -112,6 +112,12 @@ Add unit tests under `paths/src/test/kotlin`, in the package of the code under t
 
 Compare any failure in the full run with the unchanged code, and fix the ones you caused.
 
+**Trim before you prove it.** Read the whole diff as a reviewer would:
+
+- For each new class, parameter, field and constant, ask what breaks without it. If nothing does, remove it.
+- Read the changed plan lines on their own. If they make no sense without the code behind them, move the complicated part into `PlanBuilder` or the action.
+- Check the diff against `paths/CLAUDE.md`. `git diff | grep -E '^\+ *(//|/\*|\*)'` lists the comments you added; keep only constraints the code can't show.
+
 ## 4. Prove it in the game
 
 Compare a baseline arm (code before the change) with a changed arm: same experiment, trials and seed. Run the baseline before you compile the change. Put the commit in the label, because the harness can't read the git sha inside a worktree: `base-1a2b3c4`, `rhino-1a2b3c4`.
@@ -121,7 +127,8 @@ Compare a baseline arm (code before the change) with a changed arm: same experim
 | fighting in one room | `room_<level>_<mapLoc>`, 30 trials | 10 min for a 1,000-frame room |
 | shared combat, prediction or routing | that room test on 2 or 3 rooms with different enemies, plus one level | 30 min or more |
 | a boss, item use, or moving between rooms | that level's plan, 10 trials | 5 min per 20,000-frame trial |
-| the overworld or the order of the route | one `all` run of the changed code, compared with recorded runs over the same stretch of the route; no new baseline | up to an hour, within the session limit of 3 |
+| the overworld or the order of the route | one `all` run of the changed code, compared with recorded runs over the same stretch of the route; no new baseline | up to an hour |
+| something every step goes through, such as `StayInCurrentMapCell`, `MoveTo` or `PlanRunner` | the test above that fits, plus one `all` run that has to finish before you commit | up to an hour more |
 
 A `room_` trial only runs `KillAll`, so it can't show an effect on routes, bosses or items. Its default loadout is also generous, so set the sword, ring, `hearts=`, `shield` and `boom=` to what Link has at that point in the real run.
 
@@ -139,6 +146,8 @@ How to read the output:
 - Warnings about mixed experiments, builds or configs mean the test is invalid: fix the cause and rerun it. A loadout warning is harmless when only the starting hearts (the last value) differ slightly, because Link can be hit before recording starts.
 
 `/Users/gregm/dev/zelda/zeldabot/NOTES-ab-testing.md` says which fields to trust.
+
+If the change has several parts, add an arm without each large one and drop the parts that don't help. In the level 7 hands room this showed that the separate fighting code wasn't needed, but avoiding the bombed hole was.
 
 **Keep the change if** the unit tests pass, deaths, timeouts and stalls did not go up, cheat rows in `botoutput/zlog` did not go up, and one of these holds:
 
@@ -159,6 +168,7 @@ Add an entry to `/Users/gregm/dev/zelda/zeldabot/improvements-made.md`, creating
 - Date, branch, commit:
 - Problem: <room or situation, frames lost per run>
 - Why picked: <candidate table with scores>
+- Closest existing mechanism: <what it is, how the adapted version did, why a new one was needed if it was>
 - Change: <file:line and what it does>
 - Result: <baseline vs changed: frames, clear/death/timeout rates, n, p; arm labels>
 - Tokens: <output of tokens_used.py>

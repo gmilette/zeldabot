@@ -20,12 +20,13 @@ If that is empty and the conversation doesn't say what to build, ask.
 There are several routing and combat paths, and some are dead or used only in certain modes. Trace from the caller to the code you plan to change before editing it.
 
 - For anything about enemy behaviour, hits, blocking or RAM addresses, grep the disassembly at `/Users/gregm/dev/zelda/zelda1-disassembly`. Don't guess.
-- Search for an existing helper, action or decider to extend before writing a new one.
+- Read `paths/CLAUDE.md` now. Its reuse rule decides where the change goes: start from the closest existing action, helper or decider.
 
 For a small change, go straight to step 3. If it touches several subsystems or has real design alternatives, give a short plan with a recommendation and wait for approval.
 
 ## 3. Implement
 
+- Follow the code rules in `paths/CLAUDE.md`, and check the diff against them before you report.
 - Make the smallest change that delivers the behaviour. Leave unrelated cleanup out and mention it at the end.
 - Put decision logic in pure functions over state (`FramePoint`, `Agent`, `MapLocationState`) so it can be tested without the emulator.
 - Call `api.readCPU()` only within the `renderFinished()` frame callback. Each read is a socket round trip, so avoid adding many per frame.
