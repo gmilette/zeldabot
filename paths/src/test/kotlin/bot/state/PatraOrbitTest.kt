@@ -30,7 +30,7 @@ class PatraOrbitTest {
     private fun largestError(type: Int, wide: Boolean, bitsX: Int, bitsY: Int, frames: Int): Int =
         (0 until 32 * 256 step 64).maxOf { angle ->
             val eye = Eye(type, 128, 96, angle, bitsX, bitsY)
-            val orbit = PatraOrbit(type, { angle }, lazy { wide })
+            val orbit = PatraOrbit(type, angle, wide)
             val predicted = orbit.move(FramePoint(128, 96), frames)
             repeat(frames) { eye.frame() }
             maxOf(abs(predicted.x - eye.x), abs(predicted.y - eye.y))
@@ -48,7 +48,7 @@ class PatraOrbitTest {
 
     @Test
     fun `the eye above patra goes left and is back after one turn`() {
-        val orbit = PatraOrbit(EnemyObjectTypes.patraChild1, { 24 * 256 }, lazy { true })
+        val orbit = PatraOrbit(EnemyObjectTypes.patraChild1, 24 * 256, wide = true)
         val top = FramePoint(128, 52)
         (orbit.move(top, 6).x < 110) shouldBe true
         val round = orbit.move(top, 73)
@@ -57,19 +57,10 @@ class PatraOrbitTest {
 
     @Test
     fun `two short predictions are as good as a long one`() {
-        val eye = Agent(point = FramePoint(128, 52), type = EnemyObjectTypes.patraChild1, orbit = PatraOrbit(EnemyObjectTypes.patraChild1, { 24 * 256 }, lazy { true }))
+        val eye = Agent(point = FramePoint(128, 52), type = EnemyObjectTypes.patraChild1, orbit = PatraOrbit(EnemyObjectTypes.patraChild1, 24 * 256, wide = true))
         val once = MovementPrediction.progress(eye, 20).point
         val twice = MovementPrediction.progress(MovementPrediction.progress(eye, 12), 8).point
         maxOf(abs(once.x - twice.x), abs(once.y - twice.y)) shouldBeLessThanOrEqual 1
-    }
-
-    @Test
-    fun `the angle is only read when it is needed`() {
-        var reads = 0
-        val orbit = PatraOrbit(EnemyObjectTypes.patraChild1, { reads++; 24 * 256 }, lazy { true })
-        reads shouldBe 0
-        repeat(5) { orbit.after(it).move(FramePoint(128, 52), 5) }
-        reads shouldBe 1
     }
 
     @Test

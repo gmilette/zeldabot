@@ -151,7 +151,7 @@ class OamStateReasoner(
         )
     }
 
-    private val patraManeuver: Lazy<Int> = lazy { api.readCPU(Addresses.More.patraManeuver) }
+    private val patraManeuver: Int by lazy { api.readCPU(Addresses.More.patraManeuver) }
 
     private fun angleOf(slot: Int): Int =
         api.readCPU(Addresses.More.objAngleWhole + 1 + slot) * 256 + api.readCPU(Addresses.More.objAngleFraction + 1 + slot)
@@ -160,7 +160,7 @@ class OamStateReasoner(
         if (memory.type in EnemyObjectTypes.patraChildren) {
             // the first small eye starts on the round ring, the second kind on the small one
             val wideWhen = if (memory.type == EnemyObjectTypes.patraChild1) 0 else 1
-            PatraOrbit(memory.type, { angleOf(memory.index) }, lazy { patraManeuver.value == wideWhen })
+            PatraOrbit(memory.type, angleOf(memory.index), wide = patraManeuver == wideWhen)
         } else {
             null
         }
