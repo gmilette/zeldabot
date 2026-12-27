@@ -16,16 +16,16 @@ object EnemyObjectTypes {
 
     fun isPeahat(type: Int): Boolean = type == peahat
 
-    private const val STATE_BOUNCING = 0x30
+    private const val stateBouncing = 0x30
 
     // a shot that bounced off the shield is still drawn, but cannot hit link anymore
     fun isBouncedShot(type: Int, objState: Int): Boolean =
-        type in bouncingShots && (objState and 0xF0) == STATE_BOUNCING
+        type in bouncingShots && (objState and 0xF0) == stateBouncing
 
-    private const val WIZZROBE_FADING = 0x40
+    private const val wizzrobeFading = 0x40
 
     // the teleporting wizzrobe counts down from $FF; below $40 it is not in the room
-    fun isWizzrobeGone(objState: Int): Boolean = objState < WIZZROBE_FADING
+    fun isWizzrobeGone(objState: Int): Boolean = objState < wizzrobeFading
 
     /**
      * Gleeok 1–4 are the number of heads, in order.
