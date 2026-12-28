@@ -5,6 +5,7 @@ import bot.plan.ZeldaPlan
 import bot.plan.action.EndAction
 import bot.plan.action.StartAtAction
 import bot.state.map.Hyrule
+import bot.state.map.destination.ZeldaItem
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -74,6 +75,13 @@ class ExperimentsTest {
         val stretch = experiments.stretch(9, 98, 97)
         stretch.signature shouldBe experiments.evaluation.getValue("level9plan").signature
         stretch.startSave shouldBe "mapstate/mapstate_9_98.save"
+    }
+
+    @Test
+    fun `every whole game starts with the wooden sword`() {
+        (experiments.experiments.values + experiments.default)
+            .filter { it.startSave == "start_nothing.save" }
+            .map { it.sword }.distinct() shouldBe listOf(ZeldaItem.WoodenSword)
     }
 
     @Test

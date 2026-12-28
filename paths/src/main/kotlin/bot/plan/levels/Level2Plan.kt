@@ -46,6 +46,11 @@ object Level2Plan {
             seg("gather key 3", ZeldaItem.Key)
             kill
             loot // key 2
+//            seg("get boomerang")
+//            right
+//            kill
+//            goAbout(Loc.keyMid, 1, 1, true, ignoreProjectiles = true)
+//            left
             seg("Get to Dodongo", ZeldaItem.Triforce)
             up
             bombBossTriforce()
