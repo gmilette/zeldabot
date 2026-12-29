@@ -319,8 +319,6 @@ class PlanBuilder(
                 goTo(FramePoint(3.grid, 8.grid))
 //            goTo(FramePoint(7.grid, 7.grid)) // second to bottom
                 goTo(FramePoint(8.grid, 8.grid)) // bottom center
-                // shoot with arrows?
-                switchToArrow()
                 add(lastMapLoc, KillAllInCenter())
             }
             return this
@@ -438,13 +436,6 @@ class PlanBuilder(
                     )
                 )
             )
-            return this
-        }
-
-    val killAFewWithB: PlanBuilder
-        get() {
-            // do not get loot incase there is a key on the board
-            add(lastMapLoc, KillAll(useBombs = true, numberLeftToBeDead = 8))
             return this
         }
 
