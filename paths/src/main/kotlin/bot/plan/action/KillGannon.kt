@@ -224,9 +224,7 @@ class GannonAttack : Action {
 }
 
 private fun isReadyForDeath(state: MapLocationState): Boolean {
-    // doesn't work, no way to tell if gannon is ready for death
-    // both are color 3
-    return state.gannonShowing()
+    return state.frameState.isGannonReadyForDeath
 }
 
 private fun gannonDefeated(state: MapLocationState): Boolean =
