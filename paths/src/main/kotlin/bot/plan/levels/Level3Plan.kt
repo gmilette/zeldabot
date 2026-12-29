@@ -62,9 +62,10 @@ object Level3Plan {
             rightNoP
             seg("get to boss")
             upm // option to get key up, but skip
-            seg("Keys from squishy")
-            kill
-            goTo(Loc.keyElbowSquishy)
+            // squishy key is annoying to get
+//            seg("Keys from squishy")
+//            kill
+//            goTo(Loc.keyElbowSquishy)
             // walk past trap ??
             rightm
             goIn(GamePad.MoveRight, MapConstants.threeGrid)
