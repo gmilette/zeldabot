@@ -52,6 +52,7 @@ object Level8Plan {
 //        cheatAddKey
             upNoBlock
             killArrowSpider // kill arrow guy
+            switchToBomb
             loot // spider tends to generate loot sometimes
             rightm
             seg("get key")
@@ -76,8 +77,7 @@ object Level8Plan {
             )
 
             "clear some rabbits".seg()
-            switchToArrowConditionally()
-            killAFewWithB // need this to force link to use B to kill a few
+//            switchToArrowConditionally()
             goTo(FramePoint(11.grid, 2.grid))
             "bomb to get dragon".seg()
             bombUp

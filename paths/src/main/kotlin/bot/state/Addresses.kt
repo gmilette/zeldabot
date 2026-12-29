@@ -447,6 +447,7 @@ object Addresses {
    const val fireballDirY = 0x0437
 
    object More {
+      val gannonDyingPhase = 0x042D
       // the room data including the secret trigger
       val secretTrigger = 0x04CD
       val secretTriggered = 0x04CE

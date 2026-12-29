@@ -32,20 +32,15 @@ object Level2Plan {
             goTo(Loc.keyMid)
             loot
             up
-            seg("gather key 2")
-            left
-            kill
-            left
-            goTo(Loc.keyMid)
-            loot
-            right
-            right // grid room
+//            getKeyDetour()
             seg("sprint up from grid")
             up
             upm
-            seg("gather key 3", ZeldaItem.Key)
-            kill
-            loot // key 2
+            // not needed when link returns
+//            seg("gather key 3", ZeldaItem.Key)
+//            kill
+//            loot // key 2
+//            getBoomerang()
             seg("Get to Dodongo", ZeldaItem.Triforce)
             up
             bombBossTriforce()
@@ -110,6 +105,29 @@ object Level2Plan {
             goInConsume(GamePad.MoveDown, MapConstants.threeGrid)
             startAt(60)
         }
+
+    private fun PlanBuilder.getKeyDetour() {
+        this.add {
+            seg("gather key 2")
+            left
+            kill
+            left
+            goTo(Loc.keyMid)
+            loot
+            right
+            right // grid room
+        }
+    }
+
+    private fun PlanBuilder.getBoomerang() {
+        this.add {
+            seg("get boomerang")
+            right
+            kill
+            goAbout(Loc.keyMid, 1, 1, true, ignoreProjectiles = true)
+            left
+        }
+    }
 
     val level2Any: PlanBuilder.() -> Unit
         get() = {

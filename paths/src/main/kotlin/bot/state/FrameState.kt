@@ -78,6 +78,9 @@ data class FrameState(
     val isGrumbleListening: Boolean by lazy {
         personState == Addresses.grumbleListens
     }
+    val isGannonReadyForDeath: Boolean by lazy {
+        personState != 0 && api.readCPU(Addresses.More.gannonDyingPhase) == 0
+    }
     private val personState: Int by lazy {
         api.readCPU(Addresses.More.objState + 1)
     }

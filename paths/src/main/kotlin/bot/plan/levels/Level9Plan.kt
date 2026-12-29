@@ -175,7 +175,6 @@ object Level9Plan {
             "doorstep of gannon".seg()
 //        startHereAtLoaded()
             goInConsume(GamePad.MoveLeft, 10)
-            enoughForArchery
             killCenterMonster
             killCenterMonster
             uptk

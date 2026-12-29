@@ -136,6 +136,7 @@ class Experiments(private val masterPlan: PlanMaker) {
             // should have 0 bombs though
             two.copy(name = "level2b", hearts = 3, bombs = 0, sword = ZeldaItem.WoodenSword, boomerang = ZeldaItem.Boomerang),
             two.copy(name = "level2plan", hearts = 3, bombs = 0, sword = ZeldaItem.WoodenSword),
+            two.copy(name = "level2white", hearts = 6, bombs = 6, sword = ZeldaItem.WhiteSword, boomerang = ZeldaItem.Boomerang),
             two.copy(name = "level25h", hearts = 5, bombs = 0, sword = ZeldaItem.WoodenSword),
             twoBomb.copy(name = "level2Bomb4", hearts = 4, bombs = 0, sword = ZeldaItem.WoodenSword),
             twoBomb.copy(name = "level2Bomb5w", hearts = 5, bombs = 0, sword = ZeldaItem.WhiteSword),
@@ -160,7 +161,7 @@ class Experiments(private val masterPlan: PlanMaker) {
 
         experiments = listOf(
             over,
-            Experiment("all", "start_nothing.save", masterPlan, sword = ZeldaItem.MagicSword, addEquipment = false),
+            Experiment("all", "start_nothing.save", masterPlan, sword = ZeldaItem.WoodenSword, addEquipment = false),
             Experiment("overworlddodge", "overworlddodge.save", { masterPlanWith(dodge) }, sword = ZeldaItem.MagicSword, addEquipment = true),
             Experiment("level2dodge", "level2_dodge_shield.save", { masterPlanWith(dodge) }, sword = ZeldaItem.MagicSword, addEquipment = true),
 //            Experiment("level2r", "level2.save", masterPlan.getPlanAfter(Phases.reenterLevel2), sword = ZeldaItem.WoodenSword, addEquipment = true),

@@ -79,6 +79,7 @@ object Level6Plan {
             left
             level6TriggerDoorThenUp
             killArrowSpider
+            switchToBoomerang
             goTo(Loc.triforceHeart)
             // need
             uponlym

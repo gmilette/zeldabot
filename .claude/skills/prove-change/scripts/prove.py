@@ -11,6 +11,7 @@ What comes after -- goes to the bot: maxframes=, hearts=, shield, boom=, analysi
 import argparse
 import json
 import os
+import re
 import shutil
 import statistics
 import subprocess
@@ -144,7 +145,8 @@ def results(run_id):
 
 
 def newest_steps(version, experiment, since):
-    files = [f for f in OUTPUT.glob(f"{version}_{experiment}_*.csv") if f.stat().st_mtime >= since]
+    without_loadout = re.match(r"stretch(_\d+){3}|room|.*", experiment).group()
+    files = [f for f in OUTPUT.glob(f"{version}_{without_loadout}_*.csv") if f.stat().st_mtime >= since]
     return max(files, key=lambda f: f.stat().st_mtime, default=None)
 
 

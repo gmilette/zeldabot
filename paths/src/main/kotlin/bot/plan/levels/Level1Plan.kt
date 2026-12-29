@@ -30,12 +30,7 @@ object Level1Plan {
                 startAt(LevelStartMapLoc.lev(1))
                 exitReenter()
                 objective(ZeldaItem.Bow)
-                seg("grab key")
-                left
-                goIn(GamePad.MoveLeft, 30)
-                kill //164, 192
-                goTo(Loc.key114)
-                right
+                // getKeyDetour()
                 seg("go to key skeleton")
                 right
                 seg("grab from skeleton")
@@ -108,5 +103,17 @@ object Level1Plan {
                 getTri
             }
         }
+
+
+    private fun PlanBuilder.getKeyDetour() {
+        this.add {
+            seg("grab key")
+            left
+            goIn(GamePad.MoveLeft, 30)
+            kill //164, 192
+            goTo(Loc.key114)
+            right
+        }
+    }
 
 }

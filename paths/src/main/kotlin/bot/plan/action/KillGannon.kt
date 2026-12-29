@@ -15,7 +15,7 @@ class KillGannon : Action {
     }
     private var noEnemiesFrameCt = 0
     private val positionShoot = OrderedActionSequence(listOf(
-        EnoughForArchery,
+        EnoughForGannonArchery,
         GoIn(moveDistance, GamePad.MoveRight, reset = true),
         GoIn(MoveDelay, GamePad.None, reset = true),
         GoIn(MoveDelay, GamePad.None, reset = true),
@@ -224,9 +224,7 @@ class GannonAttack : Action {
 }
 
 private fun isReadyForDeath(state: MapLocationState): Boolean {
-    // doesn't work, no way to tell if gannon is ready for death
-    // both are color 3
-    return state.gannonShowing()
+    return state.frameState.isGannonReadyForDeath
 }
 
 private fun gannonDefeated(state: MapLocationState): Boolean =
@@ -246,7 +244,7 @@ private object GannonLocations {
 fun killGannonFromCorner() = CompleteIfGannonDead(OrderedActionSequence(listOf(
     GannonCornerAttack(),
     TurnRight(),
-    EnoughForArchery,
+    EnoughForGannonArchery,
     SwordOrArrowAttack()
 )))
 
