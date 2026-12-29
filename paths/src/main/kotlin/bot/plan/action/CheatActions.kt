@@ -75,6 +75,8 @@ val HaveLetter
     get() = cheatLetter()
 val EnoughForArchery
     get() = cheatRupee("archery", 75)
+val EnoughForGannonArchery
+    get() = cheatRupee("archeryForGannon", 2)
 val EnoughForArrow
     get() = cheatRupee("arrow", 88)
 val EnoughForBait

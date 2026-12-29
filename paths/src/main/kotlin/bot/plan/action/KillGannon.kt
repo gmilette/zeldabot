@@ -15,7 +15,7 @@ class KillGannon : Action {
     }
     private var noEnemiesFrameCt = 0
     private val positionShoot = OrderedActionSequence(listOf(
-        EnoughForArchery,
+        EnoughForGannonArchery,
         GoIn(moveDistance, GamePad.MoveRight, reset = true),
         GoIn(MoveDelay, GamePad.None, reset = true),
         GoIn(MoveDelay, GamePad.None, reset = true),
@@ -246,7 +246,7 @@ private object GannonLocations {
 fun killGannonFromCorner() = CompleteIfGannonDead(OrderedActionSequence(listOf(
     GannonCornerAttack(),
     TurnRight(),
-    EnoughForArchery,
+    EnoughForGannonArchery,
     SwordOrArrowAttack()
 )))
 
